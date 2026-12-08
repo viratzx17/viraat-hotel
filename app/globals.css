@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-burgundy: #2a0810;
+  --color-burgundy-deep: #1a050a;
+  --color-noir: #120407;
+  --color-maroon: #4a0e1c;
+  --color-maroon-soft: #631729;
+  --color-gold: #c8a96a;
+  --color-gold-light: #e0c992;
+  --color-gold-dark: #9c7e42;
+  --color-ivory: #faf6f0;
+  --color-cream: #f2ebe0;
+  --color-sand: #e5dac8;
+  --color-charcoal: #221d1f;
+  --color-ink: #1c1416;
+  --color-muted: #5e5154;
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+    background-color: #faf6f0;
+    color: #1c1416;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #faf6f0;
+    color: #1c1416;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  /* Snappy, reliable touch interactions across mobile phones & tablets */
+  a,
+  button,
+  summary,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent native date/select inputs from causing horizontal overflow on iOS */
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  ::selection {
+    background-color: rgba(200, 169, 106, 0.32);
+    color: #2a0810;
+  }
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f2ebe0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(74, 14, 28, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 14, 28, 0.65);
+}
+
+/* Clean touch-scrollable horizontal bars without jarring scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Editorial 3D helpers */
+.perspective-1200 {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+/* Subtle CSS 3D fallback orbits for loading & non-WebGL mobile devices */
+@keyframes viraat-orbit-cw {
+  from {
+    transform: translate(-50%, -50%) rotateX(14deg) rotateZ(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(14deg) rotateZ(360deg);
+  }
+}
+
+@keyframes viraat-orbit-ccw {
+  from {
+    transform: translate(-50%, -50%) rotateX(-12deg) rotateZ(45deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(-12deg) rotateZ(-315deg);
+  }
+}
+
+.animate-viraat-orbit-cw {
+  animation: viraat-orbit-cw 68s linear infinite;
+}
+
+.animate-viraat-orbit-ccw {
+  animation: viraat-orbit-ccw 52s linear infinite;
+}
+
+/* Luxury button sheen (hover sheen restricted to fine pointers to avoid sticky touch hover) */
+.btn-royal {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.btn-royal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-royal:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+.btn-royal:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Architectural input styling (16px on mobile prevents iOS Safari auto-zoom on focus) */
+.input-luxury {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background-color: #ffffff;
+  border: 1px solid rgba(42, 8, 16, 0.18);
+  padding: 0.75rem 0.95rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: #1c1416;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  border-radius: 2px;
+}
+
+@media (min-width: 640px) {
+  .input-luxury {
+    font-size: 0.925rem;
+  }
+}
+
+.input-luxury:focus {
+  outline: none;
+  border-color: #c8a96a;
+  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.16);
+}
+
+.input-luxury::placeholder {
+  color: #8c7e80;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-royal::after,
+  .animate-viraat-orbit-cw,
+  .animate-viraat-orbit-ccw {
+    animation: none;
+    display: none;
+  }
+}
