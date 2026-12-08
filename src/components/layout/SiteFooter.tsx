@@ -189,7 +189,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
         {/* Bottom Legal Bar */}
         <div className="mt-14 flex flex-col gap-5 border-t border-[#C8A96A]/18 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2 text-xs text-[#FAF6F0]/55">
-            <p>
+            <p suppressHydrationWarning>
               &copy; {new Date().getFullYear()} {BRAND.name}, Fatehpur. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">

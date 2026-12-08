@@ -35,6 +35,7 @@ export function ViraatLogo({
         <img
           src={customLogoUrl}
           alt="VIRAAT HOTEL & RESTAURANT Official Logo"
+          decoding="async"
           className={cn(heightMap[size], "w-auto object-contain")}
         />
       </div>

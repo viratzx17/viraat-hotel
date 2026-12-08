@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -103,6 +103,7 @@ export function EventEnquiryForm({
     popupOpened: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const lastSubmitRef = useRef(0);
 
   const recommendedDesk = useMemo(
     () => getDefaultContactForCategory(category),
@@ -139,6 +140,10 @@ export function EventEnquiryForm({
       setError("Please enter expected number of guests.");
       return;
     }
+
+    const now = Date.now();
+    if (now - lastSubmitRef.current < 500) return;
+    lastSubmitRef.current = now;
 
     setError(null);
     const referenceId = generateReferenceId(category);
@@ -360,8 +365,8 @@ export function EventEnquiryForm({
             className="input-luxury"
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+          <div className="min-w-0">
             <label className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#4A0E1C]">
               Preferred Timing
             </label>

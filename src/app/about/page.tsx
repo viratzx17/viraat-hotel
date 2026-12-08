@@ -8,6 +8,7 @@ import { buildWhatsappUrl } from "@/lib/utils";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { Reveal, SectionHeading, VisualCaptionBadge } from "@/components/motion/MotionPrimitives";
 import { ViraatLogo } from "@/components/brand/ViraatLogo";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -74,8 +75,7 @@ export default function AboutPage() {
 
           <Reveal delay={0.12} className="lg:col-span-6">
             <div className="relative aspect-[4/3] overflow-hidden border border-[#C8A96A]/35">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SafeImage
                 src="/images/hero-palace.jpg"
                 alt="Illustrative royal Indian hotel architecture at twilight"
                 className="h-full w-full object-cover"
@@ -102,7 +102,7 @@ export default function AboutPage() {
               {
                 num: "01",
                 title: "Rooms & Suites",
-                desc: "Comfortable, thoughtfully appointed stay options with real-time online reservation request tracking.",
+                desc: "Comfortable, thoughtfully appointed stay options with direct WhatsApp reservation enquiry support.",
                 href: "/rooms",
               },
               {

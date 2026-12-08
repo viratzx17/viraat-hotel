@@ -14,6 +14,11 @@ interface PublicShellProps {
   children: React.ReactNode;
 }
 
+/**
+ * NOTE: Animates only `opacity` on `<main>` (no CSS `transform` / `y`),
+ * because transforms on an ancestor break `position: sticky` on mobile and
+ * desktop browsers for anchor strips and sticky booking summary panels.
+ */
 export function PublicShell({ settings, children }: PublicShellProps) {
   const pathname = usePathname();
   const reduced = useReducedMotion();
@@ -27,9 +32,9 @@ export function PublicShell({ settings, children }: PublicShellProps) {
       />
       <motion.main
         key={pathname}
-        initial={reduced ? false : { opacity: 0.86, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        initial={reduced ? false : { opacity: 0.92 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="min-h-screen"
       >
         {children}

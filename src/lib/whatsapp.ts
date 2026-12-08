@@ -365,10 +365,26 @@ export function createQuickWhatsappUrl(params: {
 
 /**
  * Safely opens WhatsApp Click-to-Chat across desktop and mobile browsers.
+ * Avoids passing `"noopener"` in windowFeatures (which per HTML spec forces
+ * `window.open` to return `null` even when the tab DID open), and instead
+ * clears `popup.opener = null` immediately for security while accurately
+ * detecting real popup blockers.
  * Does NOT auto-send; user reviews the message and presses Send in WhatsApp.
  */
 export function openWhatsappClickToChat(url: string): boolean {
   if (typeof window === "undefined") return false;
-  const popup = window.open(url, "_blank", "noopener,noreferrer");
-  return Boolean(popup);
+  try {
+    const popup = window.open(url, "_blank");
+    if (popup) {
+      try {
+        popup.opener = null;
+      } catch {
+        // cross-origin opener already isolated
+      }
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }

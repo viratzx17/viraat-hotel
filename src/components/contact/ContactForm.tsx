@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, MessageCircle } from "lucide-react";
 import {
   CONTACT_CONFIG,
@@ -27,6 +27,7 @@ export function ContactForm() {
   const [message, setMessage] = useState("");
   const [selectedDesk, setSelectedDesk] = useState(defaultDesk.whatsapp);
   const [error, setError] = useState<string | null>(null);
+  const lastSubmitRef = useRef(0);
   const [sentState, setSentState] = useState<{
     refId: string;
     formattedMessage: string;
@@ -57,6 +58,10 @@ export function ContactForm() {
       setError("Please share your enquiry message.");
       return;
     }
+
+    const now = Date.now();
+    if (now - lastSubmitRef.current < 500) return;
+    lastSubmitRef.current = now;
 
     setError(null);
     const refId = generateReferenceId("contact");

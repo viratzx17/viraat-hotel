@@ -2,6 +2,7 @@ import React from "react";
 import { Compass, ExternalLink, MapPin, MessageCircle, Navigation } from "lucide-react";
 import { CONTACT_CONFIG } from "@/config/contact";
 import { createQuickWhatsappUrl } from "@/lib/whatsapp";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 interface LocationDirectionsCardProps {
   mapsLinkUrl?: string;
@@ -20,12 +21,10 @@ export function LocationDirectionsCard({
   return (
     <div className="relative overflow-hidden border border-[#C8A96A]/40 bg-[#120407] text-[#FAF6F0]">
       {/* Architectural dusk backdrop */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <SafeImage
         src="/images/hero-palace.jpg"
         alt="VIRAAT HOTEL & RESTAURANT location backdrop — GT Road, Chitaura, Fatehpur"
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover opacity-30 scale-[1.03]"
+        className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-30 scale-[1.03]"
       />
       {/* Refined radial compass rings */}
       <div
@@ -42,7 +41,8 @@ export function LocationDirectionsCard({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(200,169,106,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(200,169,106,0.06)_1px,transparent_1px)] bg-[size:44px_44px]"
+        style={{ backgroundSize: "44px 44px" }}
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(200,169,106,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(200,169,106,0.06)_1px,transparent_1px)]"
       />
 
       <div

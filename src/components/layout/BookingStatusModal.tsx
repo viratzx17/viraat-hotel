@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -42,6 +42,19 @@ function BookingStatusDialogContent({ onClose }: { onClose: () => void }) {
   );
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = reference.trim().toUpperCase();
@@ -64,7 +77,10 @@ function BookingStatusDialogContent({ onClose }: { onClose: () => void }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      exit={{ opacity: 0, pointerEvents: "none" }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Enquiry References"
       className="fixed inset-0 z-[70] flex items-center justify-center bg-[#120407]/80 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -72,9 +88,9 @@ function BookingStatusDialogContent({ onClose }: { onClose: () => void }) {
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto border border-[#C8A96A]/35 bg-[#FAF6F0] p-6 sm:p-8 shadow-2xl"
+        className="w-full max-w-lg max-h-[90svh] overflow-y-auto overscroll-contain border border-[#C8A96A]/35 bg-[#FAF6F0] p-6 sm:p-8 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

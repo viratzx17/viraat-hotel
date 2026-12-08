@@ -21,23 +21,32 @@ interface RevealProps {
   duration?: number;
 }
 
+/**
+ * Scroll-triggered editorial reveal.
+ * Uses `viewport={{ once: true, amount: "some" }}` so tall cards on short
+ * mobile screens ALWAYS become visible as soon as any pixel enters the viewport
+ * — never remaining stuck at `opacity: 0`.
+ * Keeps identical DOM tag across SSR & client to avoid hydration mismatches.
+ */
 export function Reveal({
   children,
   className,
   delay = 0,
-  y = 26,
-  duration = 0.78,
+  y = 22,
+  duration = 0.7,
 }: RevealProps) {
   const reduced = useReducedMotion();
-  if (reduced) {
-    return <div className={className}>{children}</div>;
-  }
+
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
+      initial={reduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14 }}
-      transition={{ duration, delay, ease: LUXURY_EASE }}
+      viewport={{ once: true, amount: "some" }}
+      transition={
+        reduced
+          ? { duration: 0 }
+          : { duration, delay: Math.min(delay, 0.28), ease: LUXURY_EASE }
+      }
       className={className}
     >
       {children}
@@ -52,56 +61,85 @@ interface TiltCard3DProps {
 }
 
 /**
- * Refined CSS 3D perspective card with gentle spring tilt and champagne light sheen.
+ * Refined 3D perspective card for BOTH desktop and mobile:
+ * - Desktop (`pointerType === "mouse"`): spring-damped cursor perspective tilt.
+ * - Mobile / Touch: gentle scroll-linked 3D perspective tilt via `useScroll`
+ *   so 3D depth shines on phones WITHOUT using `onMouseEnter` hover state
+ *   (which caused the iOS/Android double-tap-to-click bug) and WITHOUT
+ *   `preserve-3d` hit-testing interference on child links & buttons.
  */
 export function TiltCard3D({
   children,
   className,
-  maxTilt = 4.5,
+  maxTilt = 4.2,
 }: TiltCard3DProps) {
   const reduced = useReducedMotion();
-  const ref = useRef<HTMLDivElement | null>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const [hovered, setHovered] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const [mouseHovered, setMouseHovered] = useState(false);
 
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [maxTilt, -maxTilt]), {
-    stiffness: 180,
-    damping: 22,
-  });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-maxTilt, maxTilt]), {
-    stiffness: 180,
-    damping: 22,
+  const { scrollYProgress } = useScroll({
+    target: wrapperRef,
+    offset: ["start end", "end start"],
   });
 
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (reduced || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
+  // Subtle scroll-linked 3D tilt (adds fluid depth on touch devices & scrolling desktops)
+  const scrollTilt = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [Math.min(maxTilt * 0.55, 2.2), 0, -Math.min(maxTilt * 0.55, 2.2)]
+  );
+
+  const rawRotateX = useTransform(
+    [pointerY, scrollTilt],
+    ([py, st]) => (py as number) * -2 * maxTilt + (mouseHovered ? 0 : (st as number))
+  );
+
+  const rotateX = useSpring(rawRotateX, {
+    stiffness: 170,
+    damping: 24,
+    mass: 0.6,
+  });
+  const rotateY = useSpring(
+    useTransform(pointerX, [-0.5, 0.5], [-maxTilt, maxTilt]),
+    {
+      stiffness: 170,
+      damping: 24,
+      mass: 0.6,
+    }
+  );
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType !== "mouse") return;
+    setMouseHovered(true);
   };
 
-  const handleLeave = () => {
-    setHovered(false);
-    x.set(0);
-    y.set(0);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType !== "mouse" || !wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    pointerX.set((e.clientX - rect.left) / rect.width - 0.5);
+    pointerY.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
-  if (reduced) {
-    return <div className={className}>{children}</div>;
-  }
+  const handlePointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    setMouseHovered(false);
+    pointerX.set(0);
+    pointerY.set(0);
+  };
 
   return (
-    <div className="perspective-1200 h-full">
+    <div ref={wrapperRef} className="perspective-1200 h-full">
       <motion.div
-        ref={ref}
-        onMouseEnter={() => setHovered(true)}
-        onMouseMove={handleMove}
-        onMouseLeave={handleLeave}
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        onPointerEnter={handlePointerEnter}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        style={reduced ? undefined : { rotateX, rotateY }}
         className={cn(
           "relative h-full transition-shadow duration-500",
-          hovered ? "shadow-[0_26px_60px_-20px_rgba(42,8,16,0.28)]" : "",
+          mouseHovered ? "shadow-[0_26px_60px_-20px_rgba(42,8,16,0.28)]" : "",
           className
         )}
       >
@@ -114,37 +152,85 @@ export function TiltCard3D({
 interface ParallaxFrameProps {
   src: string;
   alt: string;
+  fallbackSrc?: string;
   className?: string;
   imgClassName?: string;
+  /** Subtle pixel-like intensity (clamped safely to % so no edge gaps ever appear) */
   offset?: number;
   children?: React.ReactNode;
 }
 
+/**
+ * Scroll-linked parallax frame using percentage-based bleed (`-top-[14%] h-[128%]`)
+ * so fast scrolling on short or wide mobile containers NEVER reveals empty edges.
+ * Includes graceful `onError` image fallback.
+ */
 export function ParallaxFrame({
   src,
   alt,
+  fallbackSrc = "/images/hero-palace.jpg",
   className,
   imgClassName,
-  offset = 44,
+  offset = 32,
   children,
 }: ParallaxFrameProps) {
   const reduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [failedState, setFailedState] = useState<{
+    source: string;
+    stage: "primary" | "fallback" | "empty";
+  }>({ source: src, stage: "primary" });
+
+  const stage = failedState.source === src ? failedState.stage : "primary";
+  const effectiveSrc = stage === "primary" ? src : fallbackSrc;
+
+  // Clamp travel safely within the 14% top/bottom bleed margin (max ±9%)
+  const pct = Math.max(4, Math.min(9, Math.round((offset / 44) * 8)));
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [-offset, offset]);
+  const y = useTransform(scrollYProgress, [0, 1], [`-${pct}%`, `${pct}%`]);
 
   return (
-    <div ref={containerRef} className={cn("relative overflow-hidden", className)}>
-      <motion.img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        style={reduced ? undefined : { y, scale: 1.12 }}
-        className={cn("h-full w-full object-cover", imgClassName)}
-      />
+    <div
+      ref={containerRef}
+      className={cn("relative overflow-hidden bg-[#160409]", className)}
+    >
+      {stage === "empty" ? (
+        <div
+          role="img"
+          aria-label={alt}
+          className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_center,#4A0E1C_0%,#120407_100%)] text-[#C8A96A]/55"
+        >
+          <span className="font-serif text-3xl" aria-hidden="true">
+            ॐ
+          </span>
+        </div>
+      ) : (
+        <motion.img
+          src={effectiveSrc}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (stage === "primary" && fallbackSrc && fallbackSrc !== src) {
+              setFailedState({ source: src, stage: "fallback" });
+            } else {
+              setFailedState({ source: src, stage: "empty" });
+            }
+          }}
+          style={reduced ? undefined : { y }}
+          className={cn(
+            "pointer-events-none select-none w-full object-cover",
+            reduced
+              ? "h-full"
+              : "absolute inset-x-0 -top-[14%] h-[128%] max-w-none",
+            imgClassName
+          )}
+        />
+      )}
       {children}
     </div>
   );
@@ -171,7 +257,9 @@ export function SectionHeading({
   return (
     <div
       className={cn(
-        align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl text-left",
+        align === "center"
+          ? "mx-auto max-w-2xl text-center"
+          : "max-w-2xl text-left",
         className
       )}
     >
@@ -181,9 +269,11 @@ export function SectionHeading({
           isDark ? "text-[#C8A96A]" : "text-[#7A5E2A]"
         )}
       >
-        <span className="h-px w-6 bg-[#C8A96A]/70" />
+        <span className="h-px w-6 bg-[#C8A96A]/70 shrink-0" />
         <span>{eyebrow}</span>
-        {align === "center" && <span className="h-px w-6 bg-[#C8A96A]/70" />}
+        {align === "center" && (
+          <span className="h-px w-6 bg-[#C8A96A]/70 shrink-0" />
+        )}
       </div>
       <h2
         className={cn(
@@ -223,7 +313,7 @@ export function VisualCaptionBadge({
     <span
       title="Illustrative hospitality visual preview."
       className={cn(
-        "pointer-events-none inline-flex items-center rounded-[2px] border border-[#FAF6F0]/20 bg-[#120407]/60 px-2 py-0.5 text-[9.5px] font-normal uppercase tracking-[0.14em] text-[#FAF6F0]/75 backdrop-blur-sm",
+        "pointer-events-none select-none inline-flex items-center rounded-[2px] border border-[#FAF6F0]/20 bg-[#120407]/60 px-2 py-0.5 text-[9.5px] font-normal uppercase tracking-[0.14em] text-[#FAF6F0]/75 backdrop-blur-sm",
         className
       )}
     >

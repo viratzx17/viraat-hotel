@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -91,6 +91,7 @@ export function PoolBookingFlow({ slots, packages }: PoolBookingFlowProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PoolReceipt | null>(null);
   const [copied, setCopied] = useState(false);
+  const submitLockRef = useRef(false);
 
   const upcomingDates = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDaysIso(today, i)),
@@ -143,6 +144,12 @@ export function PoolBookingFlow({ slots, packages }: PoolBookingFlowProps) {
       setSubmitError("Please enter a valid 10+ digit contact number.");
       return;
     }
+
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setTimeout(() => {
+      submitLockRef.current = false;
+    }, 500);
 
     setSubmitError(null);
     const referenceId = generateReferenceId("pool");
@@ -328,20 +335,30 @@ export function PoolBookingFlow({ slots, packages }: PoolBookingFlowProps) {
                 <button
                   key={d}
                   type="button"
+                  suppressHydrationWarning
                   onClick={() => setDate(d)}
-                  className={`flex flex-col items-center border py-2.5 px-1 transition-colors cursor-pointer ${
+                  className={`flex flex-col items-center border py-2.5 px-1 transition-colors cursor-pointer active:scale-95 ${
                     active
                       ? "border-[#2A0810] bg-[#2A0810] text-[#FAF6F0]"
                       : "border-[#2A0810]/15 bg-[#FAF6F0]/60 text-[#2A0810] hover:border-[#C8A96A]"
                   }`}
                 >
-                  <span className="text-[9.5px] uppercase tracking-wider opacity-75">
+                  <span
+                    suppressHydrationWarning
+                    className="text-[9.5px] uppercase tracking-wider opacity-75"
+                  >
                     {dayName}
                   </span>
-                  <span className="font-serif text-xl font-semibold leading-tight">
+                  <span
+                    suppressHydrationWarning
+                    className="font-serif text-xl font-semibold leading-tight"
+                  >
                     {dayNum}
                   </span>
-                  <span className="text-[9.5px] uppercase opacity-75">
+                  <span
+                    suppressHydrationWarning
+                    className="text-[9.5px] uppercase opacity-75"
+                  >
                     {month}
                   </span>
                 </button>

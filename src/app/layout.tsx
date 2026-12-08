@@ -4,6 +4,7 @@ import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/data";
+import { getSafeSiteUrl } from "@/lib/utils";
 import { PublicShell } from "@/components/layout/PublicShell";
 
 const cormorant = Cormorant_Garamond({
@@ -21,7 +22,7 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://viraathotel.com";
+const siteUrl = getSafeSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -78,6 +79,7 @@ export const viewport: Viewport = {
   themeColor: "#1C050B",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

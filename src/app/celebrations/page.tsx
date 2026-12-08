@@ -13,6 +13,7 @@ import {
   VisualCaptionBadge,
 } from "@/components/motion/MotionPrimitives";
 import { EventEnquiryForm } from "@/components/booking/EventEnquiryForm";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 export const metadata: Metadata = {
   title: "Parties & Weekend Celebrations",
@@ -66,7 +67,7 @@ export default function CelebrationsPage() {
 
       {/* Quick Anchor Strip for all 5 dedicated party formats */}
       <div className="sticky top-[72px] lg:top-[78px] z-30 border-b border-[#2A0810]/12 bg-[#F2EBE0]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1380px] gap-2 overflow-x-auto px-6 py-3 lg:px-10">
+        <div className="no-scrollbar mx-auto flex max-w-[1380px] gap-2 overflow-x-auto px-5 sm:px-6 py-3 lg:px-10">
           {partyFormats.map((item) => (
             <a
               key={item.id}
@@ -89,15 +90,14 @@ export default function CelebrationsPage() {
 
         <div className="mt-12 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
           {partyFormats.map((item, idx) => (
-            <Reveal key={item.id} delay={idx * 0.06} className="scroll-mt-36">
-              <div id={item.id} className="h-full">
+            <Reveal key={item.id} delay={idx * 0.06}>
+              <div id={item.id} className="scroll-mt-36 h-full">
                 <TiltCard3D className="group flex flex-col border border-[#2A0810]/12 bg-white">
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#120407]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <SafeImage
                       src={item.image}
                       alt={item.title}
-                      loading="lazy"
+                      fallbackSrc="/images/celebration-party.jpg"
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     {item.isPlaceholderVisual && (
@@ -214,7 +214,7 @@ export default function CelebrationsPage() {
       {/* Interactive Party Reservation Enquiry Form */}
       <section
         id="party-form"
-        className="border-t border-[#2A0810]/12 bg-[#1C050B] py-20"
+        className="scroll-mt-32 border-t border-[#2A0810]/12 bg-[#1C050B] py-20"
       >
         <div className="mx-auto max-w-[960px] px-6 lg:px-10">
           <SectionHeading

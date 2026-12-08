@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -41,6 +41,7 @@ import {
   openWhatsappClickToChat,
 } from "@/lib/whatsapp";
 import { VisualCaptionBadge } from "@/components/motion/MotionPrimitives";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 interface RoomBookingFlowProps {
   initialRooms: Room[];
@@ -120,6 +121,7 @@ export function RoomBookingFlow({ initialRooms }: RoomBookingFlowProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<EnquiryReceipt | null>(null);
   const [copied, setCopied] = useState(false);
+  const lastSubmitRef = useRef(0);
 
   const nights = useMemo(
     () => calculateNights(checkIn, checkOut),
@@ -254,6 +256,9 @@ export function RoomBookingFlow({ initialRooms }: RoomBookingFlowProps) {
       setStep(2);
       return;
     }
+    const now = Date.now();
+    if (now - lastSubmitRef.current < 500) return;
+    lastSubmitRef.current = now;
 
     const referenceId = generateReferenceId("room");
     const payload = createRoomBookingWhatsapp({
@@ -657,12 +662,12 @@ export function RoomBookingFlow({ initialRooms }: RoomBookingFlowProps) {
                         } ${!item.canSelect ? "opacity-75" : ""}`}
                       >
                         <div className="relative aspect-[4/3] sm:aspect-auto sm:col-span-4 overflow-hidden bg-[#1C050B]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <SafeImage
                             src={
                               item.room.images?.[0] || "/images/suite-deluxe.jpg"
                             }
                             alt={item.room.name}
+                            fallbackSrc="/images/suite-deluxe.jpg"
                             className="h-full w-full object-cover"
                           />
                           {item.room.isPlaceholderVisual && (

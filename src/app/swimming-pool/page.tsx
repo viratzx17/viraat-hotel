@@ -11,8 +11,9 @@ import {
   Waves,
 } from "lucide-react";
 import { getActivePoolData, getSiteSettings } from "@/lib/data";
-import { addDaysIso, formatINR, getTodayIso } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
 import { PageBanner } from "@/components/layout/PageBanner";
+import { PoolUpcomingDates } from "@/components/booking/PoolUpcomingDates";
 import {
   ParallaxFrame,
   Reveal,
@@ -30,9 +31,6 @@ export const metadata: Metadata = {
 export default function SwimmingPoolPage() {
   const settings = getSiteSettings();
   const { slots, packages } = getActivePoolData();
-
-  const today = getTodayIso();
-  const upcoming = Array.from({ length: 7 }, (_, i) => addDaysIso(today, i));
 
   return (
     <div className="bg-[#FAF6F0]">
@@ -155,7 +153,7 @@ export default function SwimmingPoolPage() {
           <div className="lg:col-span-5 border border-[#C8A96A]/40 bg-[#1C050B] p-7 sm:p-9 text-[#FAF6F0]">
             <p className="inline-flex items-center gap-2 text-[10.5px] uppercase tracking-[0.24em] text-[#C8A96A]">
               <Calendar className="h-3.5 w-3.5" />
-              <span>Availability Calendar</span>
+              <span>Preferred Date Selector</span>
             </p>
             <h3 className="mt-2 font-serif text-3xl">Pick an Upcoming Date</h3>
             <p className="mt-2 text-xs leading-relaxed text-[#FAF6F0]/70">
@@ -163,34 +161,7 @@ export default function SwimmingPoolPage() {
               booking enquiry. Final slot availability is confirmed via WhatsApp.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {upcoming.slice(0, 6).map((d) => {
-                const dt = new Date(`${d}T00:00:00Z`);
-                return (
-                  <Link
-                    key={d}
-                    href={`/booking/pool?date=${d}`}
-                    className="border border-[#C8A96A]/30 bg-[#2A0810]/70 p-3 text-center transition-colors hover:border-[#C8A96A] hover:bg-[#C8A96A] hover:text-[#180409]"
-                  >
-                    <div className="text-[10px] uppercase tracking-wider opacity-75">
-                      {dt.toLocaleDateString("en-IN", {
-                        weekday: "short",
-                        timeZone: "UTC",
-                      })}
-                    </div>
-                    <div className="font-serif text-2xl font-semibold">
-                      {dt.getUTCDate()}
-                    </div>
-                    <div className="text-[10px] uppercase opacity-75">
-                      {dt.toLocaleDateString("en-IN", {
-                        month: "short",
-                        timeZone: "UTC",
-                      })}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+            <PoolUpcomingDates />
 
             <Link
               href="/booking/pool"

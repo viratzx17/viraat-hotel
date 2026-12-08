@@ -17,6 +17,7 @@ import { BRAND } from "@/lib/constants";
 import { buildWhatsappUrl, formatINR } from "@/lib/utils";
 import { RoomGalleryViewer } from "@/components/rooms/RoomGalleryViewer";
 import { PageBanner } from "@/components/layout/PageBanner";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 export function generateStaticParams() {
   const rooms = getActiveRooms();
@@ -221,10 +222,10 @@ export default async function RoomDetailPage({
                   className="group grid grid-cols-1 sm:grid-cols-12 overflow-hidden border border-[#2A0810]/12 bg-white hover:border-[#C8A96A]"
                 >
                   <div className="aspect-[4/3] sm:aspect-auto sm:col-span-5 overflow-hidden bg-[#120407]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <SafeImage
                       src={other.images?.[0] || "/images/suite-deluxe.jpg"}
                       alt={other.name}
+                      fallbackSrc="/images/suite-deluxe.jpg"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>

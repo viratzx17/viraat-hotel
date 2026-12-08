@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle, Phone, X } from "lucide-react";
 import {
@@ -45,19 +45,45 @@ const QUICK_CATEGORIES: {
 
 export function FloatingConcierge() {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+    <div
+      ref={rootRef}
+      className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-5 sm:right-5 z-[35] flex flex-col items-end gap-3"
+    >
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.22 }}
-            className="w-[300px] sm:w-[325px] border border-[#C8A96A]/40 bg-[#1C050B] text-[#FAF6F0] shadow-[0_24px_60px_rgba(12,2,5,0.55)]"
+            exit={{ opacity: 0, y: 10, scale: 0.96, pointerEvents: "none" }}
+            transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-label="VIRAAT WhatsApp Concierge"
+            className="pointer-events-auto w-[min(320px,calc(100vw-2rem))] max-h-[calc(100svh-6.5rem)] overflow-y-auto overscroll-contain border border-[#C8A96A]/40 bg-[#1C050B] text-[#FAF6F0] shadow-[0_24px_60px_rgba(12,2,5,0.55)]"
           >
-            <div className="flex items-center justify-between border-b border-[#C8A96A]/20 px-4 py-3.5">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#C8A96A]/20 bg-[#1C050B] px-4 py-3.5">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.24em] text-[#C8A96A]">
                   Direct WhatsApp Chat
@@ -70,7 +96,7 @@ export function FloatingConcierge() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close concierge menu"
-                className="p-1 text-[#FAF6F0]/60 hover:text-[#FAF6F0] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center text-[#FAF6F0]/70 hover:text-[#FAF6F0] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -91,7 +117,8 @@ export function FloatingConcierge() {
                     })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between border border-[#C8A96A]/20 bg-[#2A0810]/70 px-3 py-2 text-xs text-[#FAF6F0] transition-colors hover:border-[#C8A96A] hover:bg-[#4A0E1C]"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center justify-between border border-[#C8A96A]/20 bg-[#2A0810]/70 px-3 py-2.5 text-xs text-[#FAF6F0] transition-colors hover:border-[#C8A96A] hover:bg-[#4A0E1C] active:bg-[#4A0E1C]"
                   >
                     <div>
                       <div className="font-medium leading-tight">
@@ -114,10 +141,11 @@ export function FloatingConcierge() {
                   <a
                     key={p.whatsapp}
                     href={p.telHref}
-                    className="flex items-center justify-between px-2 py-1 text-xs text-[#DFC896] hover:text-[#FAF6F0] transition-colors"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center justify-between px-2 py-1.5 text-xs text-[#DFC896] hover:text-[#FAF6F0] transition-colors"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <Phone className="h-3 w-3" />
+                      <Phone className="h-3 w-3 shrink-0" />
                       <span>{p.display}</span>
                     </span>
                     <span className="text-[9.5px] text-[#FAF6F0]/50">
@@ -134,10 +162,11 @@ export function FloatingConcierge() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="WhatsApp & Call Concierge"
-        className="group flex items-center gap-2.5 rounded-full border border-[#C8A96A]/55 bg-[#2A0810] px-4 py-3 text-[#FAF6F0] shadow-[0_14px_34px_rgba(18,4,7,0.45)] transition-all hover:scale-[1.03] hover:bg-[#4A0E1C] cursor-pointer"
+        aria-label={open ? "Close WhatsApp Concierge" : "Open WhatsApp & Call Concierge"}
+        aria-expanded={open}
+        className="pointer-events-auto group flex items-center gap-2.5 rounded-full border border-[#C8A96A]/55 bg-[#2A0810] p-2.5 sm:px-4 sm:py-3 text-[#FAF6F0] shadow-[0_14px_34px_rgba(18,4,7,0.45)] transition-all hover:scale-[1.03] hover:bg-[#4A0E1C] active:scale-95 cursor-pointer"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white">
+        <span className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#25D366] text-white">
           {open ? (
             <X className="h-4 w-4" />
           ) : (

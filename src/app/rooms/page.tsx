@@ -6,6 +6,7 @@ import { getActiveRooms } from "@/lib/data";
 import { formatINR } from "@/lib/utils";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { Reveal, TiltCard3D, VisualCaptionBadge } from "@/components/motion/MotionPrimitives";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 export const metadata: Metadata = {
   title: "Rooms & Suites",
@@ -23,7 +24,7 @@ export default function RoomsPage() {
       <PageBanner
         eyebrow="Accommodation"
         title="Rooms & Suites"
-        subtitle="Sanctuaries of comfort and understated royal Indian elegance on GT Road, Chitaura, Fatehpur. Check real-time availability and request your preferred dates online."
+        subtitle="Sanctuaries of comfort and understated royal Indian elegance on GT Road, Chitaura, Fatehpur. Select your preferred category and send a direct WhatsApp enquiry."
         imageUrl="/images/suite-royal.jpg"
         imageAlt="Illustrative royal Indian luxury suite interior"
         breadcrumbs={[{ label: "Rooms & Suites" }]}
@@ -60,11 +61,10 @@ export default function RoomsPage() {
                       idx % 2 === 1 ? "lg:order-2" : ""
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <SafeImage
                       src={room.images?.[0] || "/images/suite-deluxe.jpg"}
                       alt={room.name}
-                      loading="lazy"
+                      fallbackSrc="/images/suite-deluxe.jpg"
                       className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                     />
                     <div className="absolute left-4 top-4 bg-[#1C050B]/88 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.24em] text-[#DFC896]">
@@ -110,16 +110,16 @@ export default function RoomsPage() {
                         {room.description}
                       </p>
 
-                      <div className="mt-6 grid grid-cols-2 gap-3 border-y border-[#2A0810]/10 py-4 text-xs text-[#2A0810]">
+                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 border-y border-[#2A0810]/10 py-4 text-xs text-[#2A0810]">
                         <div className="flex items-center gap-2">
-                          <Users className="h-4 w-4 text-[#9C7E42]" />
+                          <Users className="h-4 w-4 shrink-0 text-[#9C7E42]" />
                           <span>
                             Max {room.maxOccupancy} Guests ({room.maxAdults}A /{" "}
                             {room.maxChildren}C)
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <BedDouble className="h-4 w-4 text-[#9C7E42]" />
+                          <BedDouble className="h-4 w-4 shrink-0 text-[#9C7E42]" />
                           <span>{room.bedInfo}</span>
                         </div>
                       </div>

@@ -11,6 +11,7 @@ import {
   VisualCaptionBadge,
 } from "@/components/motion/MotionPrimitives";
 import { EventEnquiryForm } from "@/components/booking/EventEnquiryForm";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 export const metadata: Metadata = {
   title: "Weddings & Grand Events",
@@ -92,7 +93,7 @@ export default function WeddingsEventsPage() {
 
       {/* Quick Anchor Strip */}
       <div className="sticky top-[72px] lg:top-[78px] z-30 border-b border-[#2A0810]/12 bg-[#F2EBE0]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1380px] gap-2 overflow-x-auto px-6 py-3 lg:px-10">
+        <div className="no-scrollbar mx-auto flex max-w-[1380px] gap-2 overflow-x-auto px-5 sm:px-6 py-3 lg:px-10">
           {ordered.map((pkg) => (
             <a
               key={pkg.id}
@@ -111,24 +112,20 @@ export default function WeddingsEventsPage() {
           const reverse = idx % 2 === 1;
           const bCat = BOOKING_CAT_MAP[pkg.category] || "general_event";
           return (
-            <Reveal
-              key={pkg.id}
-              className="scroll-mt-36"
-            >
+            <Reveal key={pkg.id}>
               <div
                 id={ANCHOR_MAP[pkg.category] || pkg.slug}
-                className="grid grid-cols-1 items-center gap-10 border border-[#2A0810]/12 bg-white lg:grid-cols-12"
+                className="scroll-mt-36 grid grid-cols-1 items-center gap-10 border border-[#2A0810]/12 bg-white lg:grid-cols-12"
               >
                 <div
                   className={`relative aspect-[16/11] lg:aspect-auto lg:min-h-[420px] lg:h-full lg:col-span-6 overflow-hidden bg-[#120407] ${
                     reverse ? "lg:order-2" : ""
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <SafeImage
                     src={pkg.imageUrl}
                     alt={pkg.name}
-                    loading="lazy"
+                    fallbackSrc="/images/wedding-lawn.jpg"
                     className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                   />
                   {pkg.isPlaceholderVisual && (
@@ -231,7 +228,7 @@ export default function WeddingsEventsPage() {
       {/* Embedded Event Enquiry Form */}
       <section
         id="enquiry"
-        className="border-t border-[#2A0810]/12 bg-[#F2EBE0] py-20 lg:py-24"
+        className="scroll-mt-32 border-t border-[#2A0810]/12 bg-[#F2EBE0] py-20 lg:py-24"
       >
         <div className="mx-auto max-w-[960px] px-6 lg:px-10">
           <SectionHeading

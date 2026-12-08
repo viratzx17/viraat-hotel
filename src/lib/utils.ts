@@ -9,6 +9,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getSafeSiteUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+  if (!raw) return "https://viraathotel.com";
+  const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    return new URL(normalized).origin;
+  } catch {
+    return "https://viraathotel.com";
+  }
+}
+
 export function formatINR(
   amount: number | null | undefined,
   fallback = "Tariff on Request"

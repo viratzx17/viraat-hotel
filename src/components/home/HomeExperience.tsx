@@ -4,7 +4,12 @@ import React, { useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
 import {
   ArrowRight,
   BedDouble,
@@ -27,7 +32,7 @@ import type {
   Room,
   SiteSettings,
 } from "@/lib/types";
-import { BRAND } from "@/lib/constants";
+import { BRAND, GALLERY_CATEGORIES } from "@/lib/constants";
 import {
   addDaysIso,
   buildWhatsappUrl,
@@ -43,13 +48,18 @@ import {
 } from "@/components/motion/MotionPrimitives";
 import { ViraatLogo } from "@/components/brand/ViraatLogo";
 import { LocationDirectionsCard } from "@/components/layout/LocationDirectionsCard";
+import { SafeImage } from "@/components/ui/SafeImage";
+import { RoyalHeroFallback } from "@/components/three/RoyalHeroCanvas";
 
 const RoyalHeroCanvas = dynamic(
   () =>
     import("@/components/three/RoyalHeroCanvas").then(
       (mod) => mod.RoyalHeroCanvas
     ),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => <RoyalHeroFallback />,
+  }
 );
 
 interface HomeExperienceProps {
@@ -84,13 +94,25 @@ export function HomeExperience({
   const [eventDate, setEventDate] = useState(addDaysIso(today, 14));
   const [eventGuests, setEventGuests] = useState(100);
 
-  const [heroParallax, setHeroParallax] = useState({ x: 0, y: 0 });
+  // GPU-only spring motion values — ZERO React re-renders on pointer move
+  const rawHeroX = useMotionValue(0);
+  const rawHeroY = useMotionValue(0);
+  const heroX = useSpring(rawHeroX, { stiffness: 55, damping: 24 });
+  const heroY = useSpring(rawHeroY, { stiffness: 55, damping: 24 });
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  const handleHeroMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (reduced) return;
-    const x = (e.clientX / window.innerWidth - 0.5) * -18;
-    const y = (e.clientY / window.innerHeight - 0.5) * -12;
-    setHeroParallax({ x, y });
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduced || e.pointerType !== "mouse") return;
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    rawHeroX.set((e.clientX / w - 0.5) * -18);
+    rawHeroY.set((e.clientY / h - 0.5) * -12);
+  };
+
+  const handleHeroPointerLeave = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    rawHeroX.set(0);
+    rawHeroY.set(0);
   };
 
   const handleQuickSubmit = (e: React.FormEvent) => {
@@ -133,59 +155,66 @@ export function HomeExperience({
     <div className="bg-[#FAF6F0]">
       {/* 1. IMMERSIVE 3D FULL-SCREEN HERO */}
       <section
-        onMouseMove={handleHeroMove}
-        className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-[#120407] px-6 pt-28 pb-24 text-center"
+        onPointerMove={handleHeroPointerMove}
+        onPointerLeave={handleHeroPointerLeave}
+        className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-[#120407] px-5 sm:px-6 pt-28 sm:pt-32 pb-32 sm:pb-36 text-center"
       >
-        {/* Architectural Background with smooth camera depth parallax */}
+        {/* Architectural Background with GPU-only smooth camera depth parallax */}
         <motion.div
-          animate={
-            reduced
-              ? undefined
-              : {
-                  x: heroParallax.x,
-                  y: heroParallax.y,
-                }
-          }
-          transition={{ type: "spring", stiffness: 55, damping: 24 }}
-          className="absolute -inset-6 z-0"
+          style={reduced ? undefined : { x: heroX, y: heroY }}
+          className="pointer-events-none absolute -inset-6 z-0"
         >
-          <motion.img
-            src={settings.heroImageUrl || "/images/hero-palace.jpg"}
-            alt="VIRAAT HOTEL & RESTAURANT royal twilight architecture concept"
-            initial={reduced ? undefined : { scale: 1.09, opacity: 0.45 }}
-            animate={reduced ? undefined : { scale: 1.03, opacity: 0.72 }}
-            transition={{ duration: 1.8, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full w-full object-cover"
-          />
+          {!heroImgFailed && (
+            <motion.img
+              src={settings.heroImageUrl || "/images/hero-palace.jpg"}
+              alt="VIRAAT HOTEL & RESTAURANT royal twilight architecture concept"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              onError={() => setHeroImgFailed(true)}
+              initial={reduced ? false : { scale: 1.07, opacity: 0.58 }}
+              animate={{ scale: 1.03, opacity: 0.72 }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { duration: 1.4, ease: [0.22, 1, 0.36, 1] }
+              }
+              className="h-full w-full object-cover select-none"
+            />
+          )}
         </motion.div>
 
         {/* Atmospheric Royal Vignettes & Scrims */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,rgba(42,8,16,0.28)_0%,rgba(18,4,7,0.82)_78%)]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,rgba(42,8,16,0.28)_0%,rgba(18,4,7,0.82)_78%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-[1] bg-gradient-to-b from-[#120407]/75 via-transparent to-[#120407]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#120407]/75 via-transparent to-[#120407]"
         />
 
-        {/* Three.js WebGL 3D Depth Layer */}
+        {/* Three.js WebGL 3D Depth Layer (Portrait & Mobile Optimized) */}
         <RoyalHeroCanvas />
 
-        {/* Subtle illustrative photo indicator tucked cleanly in bottom-right */}
-        <div className="absolute bottom-5 right-5 z-10 hidden sm:block">
+        {/* Subtle illustrative photo indicator tucked cleanly above quick-booking bar */}
+        <div className="pointer-events-none absolute bottom-14 right-5 z-10 hidden sm:block">
           <VisualCaptionBadge
-            show={settings.heroImageUrl === "/images/hero-palace.jpg"}
+            show={Boolean(settings.heroImageIsPlaceholder)}
           />
         </div>
 
         {/* Hero Typography & Crest */}
         <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center">
           <motion.div
-            initial={reduced ? undefined : { opacity: 0, y: 18 }}
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-6"
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.8, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mb-5 sm:mb-6"
           >
             <ViraatLogo
               variant="light"
@@ -195,46 +224,62 @@ export function HomeExperience({
           </motion.div>
 
           <motion.div
-            initial={reduced ? undefined : { opacity: 0, y: 14 }}
+            initial={reduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.85, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex items-center gap-3 text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.34em] text-[#DFC896]"
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.75, delay: 0.18, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="inline-flex items-center justify-center gap-2.5 sm:gap-3 text-[9.5px] sm:text-[11px] font-medium uppercase tracking-[0.24em] sm:tracking-[0.34em] text-[#DFC896]"
           >
-            <span className="h-px w-8 bg-[#C8A96A]/70" />
+            <span className="h-px w-5 sm:w-8 bg-[#C8A96A]/70 shrink-0" />
             <span>GT Road · Chitaura · Fatehpur</span>
-            <span className="h-px w-8 bg-[#C8A96A]/70" />
+            <span className="h-px w-5 sm:w-8 bg-[#C8A96A]/70 shrink-0" />
           </motion.div>
 
           <motion.h1
-            initial={reduced ? undefined : { opacity: 0, y: 26 }}
+            initial={reduced ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.0, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-5 font-serif text-[2.65rem] font-normal leading-[1.04] tracking-[-0.015em] text-[#FAF6F0] sm:text-6xl lg:text-[4.75rem]"
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.9, delay: 0.28, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mt-5 font-serif text-[2.15rem] font-normal leading-[1.06] tracking-[-0.015em] text-[#FAF6F0] min-[390px]:text-[2.55rem] sm:text-6xl lg:text-[4.75rem]"
           >
             {settings.heroHeadline}
           </motion.h1>
 
           <motion.p
-            initial={reduced ? undefined : { opacity: 0, y: 20 }}
+            initial={reduced ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.95, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 max-w-2xl text-sm font-light leading-relaxed text-[#FAF6F0]/82 sm:text-base lg:text-[17px]"
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.85, delay: 0.4, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mt-5 sm:mt-6 max-w-2xl text-sm font-light leading-relaxed text-[#FAF6F0]/82 sm:text-base lg:text-[17px]"
           >
             {settings.heroSubheadline}
           </motion.p>
 
           <motion.div
-            initial={reduced ? undefined : { opacity: 0, y: 18 }}
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.85, delay: 0.62, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-10 flex w-full flex-col items-center justify-center gap-3.5 sm:w-auto sm:flex-row"
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.78, delay: 0.52, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mt-8 sm:mt-10 flex w-full max-w-xs sm:max-w-none flex-col items-center justify-center gap-3.5 sm:w-auto sm:flex-row"
           >
             <a
               href="#experience"
               className="btn-royal w-full sm:w-auto inline-flex items-center justify-center gap-2.5 border border-[#C8A96A]/70 bg-[#120407]/45 px-7 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#FAF6F0] backdrop-blur-sm hover:border-[#DFC896] hover:bg-[#4A0E1C]/65"
             >
               <span>Explore Our Experience</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#DFC896]" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#DFC896] shrink-0" />
             </a>
             <Link
               href="/booking/room"
@@ -245,17 +290,17 @@ export function HomeExperience({
           </motion.div>
         </div>
 
-        {/* Elegant Scroll Indicator */}
+        {/* Elegant Scroll Indicator — positioned clearly above the -mt-10 quick-booking bar */}
         <motion.a
           href="#quick-booking"
           aria-label="Scroll to reservations"
-          initial={reduced ? undefined : { opacity: 0 }}
+          initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.0, duration: 0.8 }}
-          className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 flex flex-col items-center gap-2 text-[9.5px] uppercase tracking-[0.34em] text-[#DFC896]/80 hover:text-[#FAF6F0] transition-colors"
+          transition={reduced ? { duration: 0 } : { delay: 0.85, duration: 0.7 }}
+          className="absolute bottom-14 sm:bottom-16 left-1/2 z-10 -translate-x-1/2 flex flex-col items-center gap-1.5 text-[9.5px] uppercase tracking-[0.34em] text-[#DFC896]/85 hover:text-[#FAF6F0] transition-colors"
         >
           <span>Scroll</span>
-          <span className="relative h-9 w-px overflow-hidden bg-[#C8A96A]/25">
+          <span className="relative h-7 w-px overflow-hidden bg-[#C8A96A]/25">
             <motion.span
               animate={reduced ? undefined : { y: ["-100%", "200%"] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
@@ -268,15 +313,15 @@ export function HomeExperience({
       {/* 2. ARCHITECTURAL QUICK-BOOKING BAR */}
       <section
         id="quick-booking"
-        className="relative z-20 mx-auto -mt-10 max-w-[1240px] px-4 sm:px-6 lg:px-8"
+        className="scroll-mt-24 relative z-20 mx-auto -mt-10 max-w-[1240px] px-4 sm:px-6 lg:px-8"
       >
         <div className="border border-[#C8A96A]/35 bg-[#1C050B] shadow-[0_30px_70px_-20px_rgba(18,4,7,0.55)]">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap border-b border-[#C8A96A]/20">
+          {/* Category Tabs — crisp 3-column row on all screen widths */}
+          <div className="grid grid-cols-3 border-b border-[#C8A96A]/20">
             {[
-              { id: "room" as const, label: "Room Stay", icon: BedDouble },
-              { id: "pool" as const, label: "Swimming Pool", icon: Waves },
-              { id: "event" as const, label: "Weddings & Events", icon: Sparkles },
+              { id: "room" as const, label: "Room Stay", shortLabel: "Rooms", icon: BedDouble },
+              { id: "pool" as const, label: "Swimming Pool", shortLabel: "Pool", icon: Waves },
+              { id: "event" as const, label: "Weddings & Events", shortLabel: "Events", icon: Sparkles },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = quickTab === tab.id;
@@ -285,14 +330,15 @@ export function HomeExperience({
                   key={tab.id}
                   type="button"
                   onClick={() => setQuickTab(tab.id)}
-                  className={`flex flex-1 min-w-[140px] items-center justify-center gap-2 px-4 py-3.5 text-[11px] font-medium uppercase tracking-[0.2em] transition-colors cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3.5 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.2em] transition-colors cursor-pointer ${
                     active
                       ? "bg-[#2A0810] text-[#DFC896] border-b-2 border-[#C8A96A]"
                       : "text-[#FAF6F0]/65 hover:text-[#FAF6F0] hover:bg-[#2A0810]/40"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               );
             })}
@@ -300,11 +346,11 @@ export function HomeExperience({
 
           <form
             onSubmit={handleQuickSubmit}
-            className="grid grid-cols-1 gap-4 p-5 sm:p-6 md:grid-cols-12 md:items-end"
+            className="grid grid-cols-1 gap-4 p-4 sm:p-6 md:grid-cols-12 md:items-end"
           >
             {quickTab === "room" && (
               <>
-                <div className="md:col-span-3">
+                <div className="md:col-span-3 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Check-In
                   </label>
@@ -315,13 +361,13 @@ export function HomeExperience({
                     onChange={(e) => {
                       const val = e.target.value;
                       setCheckIn(val);
-                      if (val >= checkOut) setCheckOut(addDaysIso(val, 1));
+                      if (val && val >= checkOut) setCheckOut(addDaysIso(val, 1));
                     }}
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
                     required
                   />
                 </div>
-                <div className="md:col-span-3">
+                <div className="md:col-span-3 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Check-Out
                   </label>
@@ -330,19 +376,19 @@ export function HomeExperience({
                     min={addDaysIso(checkIn, 1)}
                     value={checkOut}
                     onChange={(e) => setCheckOut(e.target.value)}
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
                     required
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:col-span-3">
-                  <div>
+                <div className="grid grid-cols-2 gap-3 md:col-span-3 min-w-0">
+                  <div className="min-w-0">
                     <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                       Adults
                     </label>
                     <select
                       value={adults}
                       onChange={(e) => setAdults(Number(e.target.value))}
-                      className="w-full border border-[#C8A96A]/30 bg-[#120407] px-3 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
+                      className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407] px-2.5 sm:px-3 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
                     >
                       {[1, 2, 3, 4, 5, 6].map((n) => (
                         <option key={n} value={n}>
@@ -351,14 +397,14 @@ export function HomeExperience({
                       ))}
                     </select>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                       Children
                     </label>
                     <select
                       value={children}
                       onChange={(e) => setChildren(Number(e.target.value))}
-                      className="w-full border border-[#C8A96A]/30 bg-[#120407] px-3 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
+                      className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407] px-2.5 sm:px-3 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
                     >
                       {[0, 1, 2, 3, 4].map((n) => (
                         <option key={n} value={n}>
@@ -369,19 +415,19 @@ export function HomeExperience({
                   </div>
                 </div>
                 <div className="md:col-span-3">
-                    <button
-                      type="submit"
-                      className="btn-royal w-full bg-[#C8A96A] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#180409] hover:bg-[#DFC896] cursor-pointer"
-                    >
-                      Continue to Enquire
-                    </button>
+                  <button
+                    type="submit"
+                    className="btn-royal w-full bg-[#C8A96A] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#180409] hover:bg-[#DFC896] cursor-pointer"
+                  >
+                    Continue to Enquire
+                  </button>
                 </div>
               </>
             )}
 
             {quickTab === "pool" && (
               <>
-                <div className="md:col-span-5">
+                <div className="md:col-span-5 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Reservation Date
                   </label>
@@ -390,11 +436,11 @@ export function HomeExperience({
                     min={today}
                     value={poolDate}
                     onChange={(e) => setPoolDate(e.target.value)}
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
                     required
                   />
                 </div>
-                <div className="md:col-span-4">
+                <div className="md:col-span-4 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Number of Guests
                   </label>
@@ -406,7 +452,7 @@ export function HomeExperience({
                     onChange={(e) =>
                       setPoolGuests(Math.max(1, Number(e.target.value) || 1))
                     }
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
                     required
                   />
                 </div>
@@ -423,14 +469,14 @@ export function HomeExperience({
 
             {quickTab === "event" && (
               <>
-                <div className="md:col-span-4">
+                <div className="md:col-span-4 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Celebration Type
                   </label>
                   <select
                     value={eventCat}
                     onChange={(e) => setEventCat(e.target.value)}
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407] px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407] px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
                   >
                     <option value="wedding">Wedding Ceremony</option>
                     <option value="engagement">Engagement Ceremony</option>
@@ -440,7 +486,7 @@ export function HomeExperience({
                     <option value="general_event">Family / Private Event</option>
                   </select>
                 </div>
-                <div className="md:col-span-3">
+                <div className="md:col-span-3 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Preferred Date
                   </label>
@@ -449,11 +495,11 @@ export function HomeExperience({
                     min={today}
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none [color-scheme:dark]"
                     required
                   />
                 </div>
-                <div className="md:col-span-2">
+                <div className="md:col-span-2 min-w-0">
                   <label className="mb-1.5 block text-[10px] uppercase tracking-[0.22em] text-[#C8A96A]">
                     Est. Guests
                   </label>
@@ -465,7 +511,7 @@ export function HomeExperience({
                     onChange={(e) =>
                       setEventGuests(Math.max(1, Number(e.target.value) || 1))
                     }
-                    className="w-full border border-[#C8A96A]/30 bg-[#120407]/70 px-3.5 py-2.5 text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
+                    className="w-full min-w-0 border border-[#C8A96A]/30 bg-[#120407]/70 px-3 sm:px-3.5 py-2.5 text-base sm:text-sm text-[#FAF6F0] focus:border-[#C8A96A] focus:outline-none"
                   />
                 </div>
                 <div className="md:col-span-3">
@@ -485,7 +531,7 @@ export function HomeExperience({
       {/* 3. ROYAL PHILOSOPHY / ABOUT VIRAAT */}
       <section
         id="experience"
-        className="mx-auto max-w-[1380px] px-6 py-24 lg:px-10 lg:py-32"
+        className="scroll-mt-24 mx-auto max-w-[1380px] px-5 sm:px-6 py-20 sm:py-24 lg:px-10 lg:py-32"
       >
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
           <Reveal className="lg:col-span-6">
@@ -594,15 +640,14 @@ export function HomeExperience({
               <Reveal key={room.id} delay={idx * 0.1}>
                 <TiltCard3D className="group flex flex-col border border-[#2A0810]/12 bg-[#FAF6F0]">
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#1C050B]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <SafeImage
                       src={room.images?.[0] || "/images/suite-deluxe.jpg"}
                       alt={room.name}
-                      loading="lazy"
+                      fallbackSrc="/images/suite-deluxe.jpg"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/55 via-transparent to-transparent" />
-                    <div className="absolute left-3.5 top-3.5 bg-[#1C050B]/85 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.22em] text-[#DFC896] backdrop-blur-sm">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/55 via-transparent to-transparent" />
+                    <div className="pointer-events-none absolute left-3.5 top-3.5 bg-[#1C050B]/85 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.22em] text-[#DFC896] backdrop-blur-sm">
                       {room.category}
                     </div>
                     {room.isPlaceholderVisual && (
@@ -688,8 +733,8 @@ export function HomeExperience({
                   className="h-full w-full"
                   offset={34}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/50 via-transparent to-transparent" />
-                <div className="absolute bottom-3.5 left-4">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/50 via-transparent to-transparent" />
+                <div className="pointer-events-none absolute bottom-3.5 left-4">
                   <VisualCaptionBadge show />
                 </div>
               </div>
@@ -763,14 +808,12 @@ export function HomeExperience({
               href="/weddings-events"
               className="group relative block aspect-[16/11] overflow-hidden border border-[#C8A96A]/30 bg-[#120407]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SafeImage
                 src="/images/wedding-lawn.jpg"
                 alt="Illustrative grand Indian wedding ceremony lawn at dusk"
-                loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/88 via-[#120407]/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/88 via-[#120407]/25 to-transparent" />
               <div className="absolute right-4 top-4">
                 <VisualCaptionBadge show />
               </div>
@@ -794,14 +837,12 @@ export function HomeExperience({
               href="/weddings-events#engagements"
               className="group relative block aspect-[16/11] lg:aspect-auto lg:h-full overflow-hidden border border-[#C8A96A]/30 bg-[#120407]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SafeImage
                 src="/images/banquet-hall.jpg"
                 alt="Illustrative luxury banquet hall for engagement and anniversary"
-                loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/88 via-[#120407]/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/88 via-[#120407]/25 to-transparent" />
               <div className="absolute right-4 top-4">
                 <VisualCaptionBadge show />
               </div>
@@ -961,8 +1002,8 @@ export function HomeExperience({
               className="h-full w-full"
               offset={40}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/60 via-transparent to-transparent" />
-            <div className="absolute bottom-4 left-4">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/60 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute bottom-4 left-4">
               <VisualCaptionBadge show />
             </div>
           </div>
@@ -1024,22 +1065,21 @@ export function HomeExperience({
                   href="/gallery"
                   className="group relative block aspect-[4/3] overflow-hidden border border-[#2A0810]/12 bg-[#120407]"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <SafeImage
                     src={item.thumbnailUrl || item.mediaUrl}
                     alt={item.altText}
-                    loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120407]/80 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/80 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
                   {item.isPlaceholderVisual && (
-                    <div className="absolute right-3 top-3">
+                    <div className="pointer-events-none absolute right-3 top-3">
                       <VisualCaptionBadge show />
                     </div>
                   )}
-                  <div className="absolute inset-x-0 bottom-0 p-4 text-[#FAF6F0]">
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-[#FAF6F0]">
                     <span className="text-[9.5px] uppercase tracking-[0.24em] text-[#DFC896]">
-                      {item.category}
+                      {GALLERY_CATEGORIES.find((c) => c.value === item.category)
+                        ?.label || item.category}
                     </span>
                     <div className="font-serif text-xl leading-snug">
                       {item.title}
