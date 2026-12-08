@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-burgundy: #2a0810;
+  --color-burgundy-deep: #1a050a;
+  --color-noir: #120407;
+  --color-maroon: #4a0e1c;
+  --color-maroon-soft: #631729;
+  --color-gold: #c8a96a;
+  --color-gold-light: #e0c992;
+  --color-gold-dark: #9c7e42;
+  --color-ivory: #faf6f0;
+  --color-cream: #f2ebe0;
+  --color-sand: #e5dac8;
+  --color-charcoal: #221d1f;
+  --color-ink: #1c1416;
+  --color-muted: #5e5154;
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #faf6f0;
+    color: #1c1416;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #faf6f0;
+    color: #1c1416;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background-color: rgba(200, 169, 106, 0.32);
+    color: #2a0810;
+  }
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f2ebe0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(74, 14, 28, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 14, 28, 0.65);
+}
+
+/* Editorial 3D helpers */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Luxury button sheen */
+.btn-royal {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.btn-royal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-royal:hover::after {
+  transform: translateX(120%);
+}
+
+/* Architectural input styling */
+.input-luxury {
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid rgba(42, 8, 16, 0.18);
+  padding: 0.75rem 0.95rem;
+  font-size: 0.925rem;
+  color: #1c1416;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  border-radius: 2px;
+}
+
+.input-luxury:focus {
+  outline: none;
+  border-color: #c8a96a;
+  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.16);
+}
+
+.input-luxury::placeholder {
+  color: #8c7e80;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-royal::after {
+    display: none;
+  }
+}
