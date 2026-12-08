@@ -661,7 +661,7 @@ export function RoomBookingFlow({ initialRooms }: RoomBookingFlowProps) {
                             : "border-[#2A0810]/12 hover:border-[#C8A96A]/60"
                         } ${!item.canSelect ? "opacity-75" : ""}`}
                       >
-                        <div className="relative aspect-[4/3] sm:aspect-auto sm:col-span-4 overflow-hidden bg-[#1C050B]">
+                        <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[200px] sm:col-span-4 overflow-hidden bg-[#1C050B]">
                           <SafeImage
                             src={
                               item.room.images?.[0] || "/images/suite-deluxe.jpg"

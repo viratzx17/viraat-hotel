@@ -82,11 +82,11 @@ export default function ResortPage() {
           {RESORT_SPACES.map((space, idx) => (
             <Reveal key={space.title} delay={(idx % 2) * 0.1}>
               <div className="group flex h-full flex-col border border-[#2A0810]/12 bg-white">
-                <div className="relative aspect-[16/10] overflow-hidden">
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#160409]">
                   <ParallaxFrame
                     src={space.image}
                     alt={space.alt}
-                    className="h-full w-full"
+                    className="absolute inset-0 h-full w-full"
                     offset={24}
                   />
                   <div className="absolute bottom-3 left-3">

@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
+import { normalizeImagePath } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 interface ViraatLogoProps {
@@ -22,7 +25,10 @@ export function ViraatLogo({
   className,
   showSubtitle = true,
 }: ViraatLogoProps) {
-  if (customLogoUrl) {
+  const normalizedLogo = normalizeImagePath(customLogoUrl);
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+
+  if (normalizedLogo && failedLogo !== normalizedLogo) {
     const heightMap = {
       sm: "h-10",
       md: "h-12",
@@ -33,9 +39,11 @@ export function ViraatLogo({
       <div className={cn("inline-flex items-center select-none", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={customLogoUrl}
+          src={normalizedLogo}
           alt="VIRAAT HOTEL & RESTAURANT Official Logo"
+          loading="eager"
           decoding="async"
+          onError={() => setFailedLogo(normalizedLogo)}
           className={cn(heightMap[size], "w-auto object-contain")}
         />
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -9,6 +9,10 @@ import {
   useScroll,
   useReducedMotion,
 } from "framer-motion";
+import {
+  DEFAULT_FALLBACK_IMAGE_PATH,
+  resolveImageAsset,
+} from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 const LUXURY_EASE = [0.22, 1, 0.36, 1] as const;
@@ -161,14 +165,17 @@ interface ParallaxFrameProps {
 }
 
 /**
- * Scroll-linked parallax frame using percentage-based bleed (`-top-[14%] h-[128%]`)
- * so fast scrolling on short or wide mobile containers NEVER reveals empty edges.
- * Includes graceful `onError` image fallback.
+ * Scroll-linked parallax frame using GPU-only `scale: 1.26` + percentage `y`
+ * travel on an in-flow `block h-full w-full object-cover` image.
+ * - Never collapses to 0px inside `aspect-*` / `min-h-*` containers on iOS Safari.
+ * - Never reveals top/bottom edge gaps during fast scrolling (±4–8% within 13% bleed).
+ * - Identical SSR & client className avoids hydration mismatches.
+ * - Resolves bundled static assets with dual-path fallback via `resolveImageAsset`.
  */
 export function ParallaxFrame({
   src,
   alt,
-  fallbackSrc = "/images/hero-palace.jpg",
+  fallbackSrc = DEFAULT_FALLBACK_IMAGE_PATH,
   className,
   imgClassName,
   offset = 32,
@@ -176,16 +183,22 @@ export function ParallaxFrame({
 }: ParallaxFrameProps) {
   const reduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [failedState, setFailedState] = useState<{
-    source: string;
-    stage: "primary" | "fallback" | "empty";
-  }>({ source: src, stage: "primary" });
+  const resolved = useMemo(
+    () => resolveImageAsset(src, fallbackSrc),
+    [src, fallbackSrc]
+  );
 
-  const stage = failedState.source === src ? failedState.stage : "primary";
-  const effectiveSrc = stage === "primary" ? src : fallbackSrc;
+  const sourceKey = `${src}::${fallbackSrc}`;
+  const [attempt, setAttempt] = useState<{ key: string; index: number }>({
+    key: sourceKey,
+    index: 0,
+  });
 
-  // Clamp travel safely within the 14% top/bottom bleed margin (max ±9%)
-  const pct = Math.max(4, Math.min(9, Math.round((offset / 44) * 8)));
+  const activeIndex = attempt.key === sourceKey ? attempt.index : 0;
+  const effectiveSrc = resolved.candidates[activeIndex] ?? "";
+
+  // Clamp travel safely within the 13% top/bottom bleed created by scale: 1.26
+  const pct = Math.max(4, Math.min(8, Math.round((offset / 44) * 7)));
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -198,7 +211,7 @@ export function ParallaxFrame({
       ref={containerRef}
       className={cn("relative overflow-hidden bg-[#160409]", className)}
     >
-      {stage === "empty" ? (
+      {!effectiveSrc ? (
         <div
           role="img"
           aria-label={alt}
@@ -212,21 +225,19 @@ export function ParallaxFrame({
         <motion.img
           src={effectiveSrc}
           alt={alt}
-          loading="lazy"
+          width={resolved.width}
+          height={resolved.height}
+          loading={activeIndex > 0 ? "eager" : "lazy"}
           decoding="async"
-          onError={() => {
-            if (stage === "primary" && fallbackSrc && fallbackSrc !== src) {
-              setFailedState({ source: src, stage: "fallback" });
-            } else {
-              setFailedState({ source: src, stage: "empty" });
-            }
-          }}
-          style={reduced ? undefined : { y }}
+          onError={() =>
+            setAttempt((prev) => ({
+              key: sourceKey,
+              index: (prev.key === sourceKey ? prev.index : 0) + 1,
+            }))
+          }
+          style={reduced ? undefined : { y, scale: 1.26 }}
           className={cn(
-            "pointer-events-none select-none w-full object-cover",
-            reduced
-              ? "h-full"
-              : "absolute inset-x-0 -top-[14%] h-[128%] max-w-none",
+            "pointer-events-none select-none block h-full w-full object-cover will-change-transform",
             imgClassName
           )}
         />

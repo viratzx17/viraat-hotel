@@ -221,7 +221,7 @@ export default async function RoomDetailPage({
                   href={`/rooms/${other.slug}`}
                   className="group grid grid-cols-1 sm:grid-cols-12 overflow-hidden border border-[#2A0810]/12 bg-white hover:border-[#C8A96A]"
                 >
-                  <div className="aspect-[4/3] sm:aspect-auto sm:col-span-5 overflow-hidden bg-[#120407]">
+                  <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[190px] sm:col-span-5 overflow-hidden bg-[#120407]">
                     <SafeImage
                       src={other.images?.[0] || "/images/suite-deluxe.jpg"}
                       alt={other.name}

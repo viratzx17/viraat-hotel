@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  DEFAULT_FALLBACK_IMAGE_PATH,
+  resolveImageAsset,
+} from "@/lib/images";
 import { cn } from "@/lib/utils";
-
-const DEFAULT_FALLBACK_SRC = "/images/hero-palace.jpg";
 
 export interface SafeImageProps
   extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "onError"> {
@@ -14,99 +16,74 @@ export interface SafeImageProps
 }
 
 /**
- * Resilient client image component preserving existing layouts and aspect ratios.
- * - Supports all standard `<img>` props (`className`, `width`, `height`, `sizes`, etc.).
- * - Recovers from both runtime and pre-hydration load failures via `fallbackSrc`.
- * - Displays an understated VIRAAT royal burgundy crest backdrop if all sources fail.
- * - Deterministic initial render prevents SSR/client hydration mismatches.
+ * Production-resilient image component preserving exact layouts & aspect ratios:
+ * - Resolves local images through the static asset registry (`/_next/static/media/*`)
+ *   with automatic fallback to `/images/*`, then `fallbackSrc`, then a subtle
+ *   royal burgundy VIRAAT crest backdrop — never a broken image icon.
+ * - Attaches intrinsic `width` and `height` automatically to eliminate CLS.
+ * - NEVER misclassifies deferred `loading="lazy"` images as failed during hydration
+ *   (fixes Safari/WebKit & slow-mobile blank fallback boxes).
+ * - Deterministic initial SSR & client render prevents hydration mismatches.
  */
 export function SafeImage({
   src,
   alt,
-  fallbackSrc = DEFAULT_FALLBACK_SRC,
+  fallbackSrc = DEFAULT_FALLBACK_IMAGE_PATH,
   priority = false,
   className,
   loading,
   decoding = "async",
   fetchPriority,
+  width,
+  height,
   ...rest
 }: SafeImageProps) {
-  const normalizedSrc = typeof src === "string" ? src.trim() : "";
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const resolved = useMemo(
+    () => resolveImageAsset(src, fallbackSrc),
+    [src, fallbackSrc]
+  );
 
-  const [state, setState] = useState<{
-    source: string;
-    currentSrc: string;
-    stage: "primary" | "fallback" | "empty";
-  }>({
-    source: normalizedSrc,
-    currentSrc: normalizedSrc || fallbackSrc,
-    stage: normalizedSrc ? "primary" : fallbackSrc ? "fallback" : "empty",
+  const sourceKey = `${src ?? ""}::${fallbackSrc}`;
+  const [attempt, setAttempt] = useState<{ key: string; index: number }>({
+    key: sourceKey,
+    index: 0,
   });
 
-  // Reset synchronously if the caller passes a new `src` prop (e.g. gallery switch)
-  const effective =
-    state.source === normalizedSrc
-      ? state
-      : {
-          source: normalizedSrc,
-          currentSrc: normalizedSrc || fallbackSrc,
-          stage: (normalizedSrc
-            ? "primary"
-            : fallbackSrc
-            ? "fallback"
-            : "empty") as "primary" | "fallback" | "empty",
-        };
+  // Reset synchronously when caller switches `src` (e.g. room gallery / lightbox)
+  const activeIndex = attempt.key === sourceKey ? attempt.index : 0;
+  const currentSrc = resolved.candidates[activeIndex] ?? "";
+  const effectiveLoading: "eager" | "lazy" = priority
+    ? "eager"
+    : loading ?? (activeIndex > 0 ? "eager" : "lazy");
 
-  const triggerFallback = () => {
-    if (
-      effective.stage === "primary" &&
-      fallbackSrc &&
-      fallbackSrc !== normalizedSrc
-    ) {
-      setState({
-        source: normalizedSrc,
-        currentSrc: fallbackSrc,
-        stage: "fallback",
-      });
-    } else {
-      setState({
-        source: normalizedSrc,
-        currentSrc: "",
-        stage: "empty",
-      });
-    }
+  const advanceCandidate = () => {
+    setAttempt((prev) => {
+      const base = prev.key === sourceKey ? prev.index : 0;
+      return { key: sourceKey, index: base + 1 };
+    });
   };
 
-  // Catch images that already failed before React finished hydrating on slow networks
+  // Only check pre-hydration failure for EAGER images that actually attempted a fetch
+  // (never for `loading="lazy"`, because WebKit/Safari reports complete=true & naturalWidth=0
+  // on below-the-fold lazy images before the browser ever downloads them).
   useEffect(() => {
+    if (effectiveLoading === "lazy" || !currentSrc) return;
     const img = imgRef.current;
-    if (!img || effective.stage === "empty") return;
-    if (img.complete && img.naturalWidth === 0) {
-      const id = requestAnimationFrame(() => {
-        if (
-          effective.stage === "primary" &&
-          fallbackSrc &&
-          fallbackSrc !== normalizedSrc
-        ) {
-          setState({
-            source: normalizedSrc,
-            currentSrc: fallbackSrc,
-            stage: "fallback",
-          });
-        } else {
-          setState({
-            source: normalizedSrc,
-            currentSrc: "",
-            stage: "empty",
-          });
-        }
+    if (!img) return;
+    if (img.complete && img.currentSrc && img.naturalWidth === 0) {
+      const frame = requestAnimationFrame(() => {
+        setAttempt((prev) => {
+          const base = prev.key === sourceKey ? prev.index : 0;
+          if (base !== activeIndex) return prev;
+          return { key: sourceKey, index: base + 1 };
+        });
       });
-      return () => cancelAnimationFrame(id);
+      return () => cancelAnimationFrame(frame);
     }
-  }, [effective.currentSrc, effective.stage, fallbackSrc, normalizedSrc]);
+  }, [activeIndex, currentSrc, effectiveLoading, sourceKey]);
 
-  if (effective.stage === "empty") {
+  if (!currentSrc) {
     return (
       <div
         role="img"
@@ -135,12 +112,14 @@ export function SafeImage({
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
       ref={imgRef}
-      src={effective.currentSrc}
+      src={currentSrc}
       alt={alt}
-      loading={priority ? "eager" : loading ?? "lazy"}
+      width={width ?? resolved.width}
+      height={height ?? resolved.height}
+      loading={effectiveLoading}
       decoding={decoding}
       fetchPriority={fetchPriority ?? (priority ? "high" : undefined)}
-      onError={triggerFallback}
+      onError={advanceCandidate}
       className={className}
       {...rest}
     />

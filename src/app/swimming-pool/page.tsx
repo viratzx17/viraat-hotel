@@ -85,11 +85,11 @@ export default function SwimmingPoolPage() {
           </Reveal>
 
           <Reveal delay={0.12} className="lg:col-span-6">
-            <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/35">
+            <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/35 bg-[#160409]">
               <ParallaxFrame
                 src="/images/pool-resort.jpg"
                 alt="Illustrative swimming pool deck and water"
-                className="h-full w-full"
+                className="absolute inset-0 h-full w-full"
                 offset={28}
               />
               <div className="absolute bottom-3 left-3">

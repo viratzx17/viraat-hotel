@@ -57,7 +57,7 @@ export default function RoomsPage() {
               <TiltCard3D maxTilt={2.2}>
                 <article className="grid grid-cols-1 overflow-hidden border border-[#2A0810]/14 bg-white lg:grid-cols-12">
                   <div
-                    className={`relative aspect-[16/11] lg:aspect-auto lg:col-span-6 overflow-hidden bg-[#120407] ${
+                    className={`relative aspect-[16/11] lg:aspect-auto lg:min-h-[380px] lg:col-span-6 overflow-hidden bg-[#120407] ${
                       idx % 2 === 1 ? "lg:order-2" : ""
                     }`}
                   >

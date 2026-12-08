@@ -240,13 +240,13 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
               className="group relative mb-5 block w-full break-inside-avoid overflow-hidden border border-[#2A0810]/12 bg-[#120407] text-left cursor-pointer active:scale-[0.99] transition-transform"
             >
               <div
-                className={
+                className={`relative overflow-hidden bg-[#120407] ${
                   idx % 3 === 0
                     ? "aspect-[4/3]"
                     : idx % 3 === 1
                     ? "aspect-[4/5]"
                     : "aspect-[16/11]"
-                }
+                }`}
               >
                 <SafeImage
                   src={item.thumbnailUrl || item.mediaUrl}
@@ -373,7 +373,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   src={activeItem.mediaUrl}
                   alt={activeItem.altText}
                   priority
-                  className="max-h-[68svh] w-auto max-w-full border border-[#C8A96A]/35 object-contain shadow-2xl"
+                  className="h-auto w-auto max-h-[68svh] max-w-full border border-[#C8A96A]/35 object-contain shadow-2xl"
                 />
               )}
 

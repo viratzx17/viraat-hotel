@@ -56,8 +56,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/hero-palace.jpg",
-        width: 1200,
-        height: 630,
+        width: 1280,
+        height: 720,
         alt: "VIRAAT HOTEL & RESTAURANT — Royal Indian Luxury Hospitality in Fatehpur",
       },
     ],

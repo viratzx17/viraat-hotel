@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -50,6 +50,7 @@ import { ViraatLogo } from "@/components/brand/ViraatLogo";
 import { LocationDirectionsCard } from "@/components/layout/LocationDirectionsCard";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { RoyalHeroFallback } from "@/components/three/RoyalHeroCanvas";
+import { resolveImageAsset } from "@/lib/images";
 
 const RoyalHeroCanvas = dynamic(
   () =>
@@ -99,7 +100,16 @@ export function HomeExperience({
   const rawHeroY = useMotionValue(0);
   const heroX = useSpring(rawHeroX, { stiffness: 55, damping: 24 });
   const heroY = useSpring(rawHeroY, { stiffness: 55, damping: 24 });
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const heroAsset = useMemo(
+    () =>
+      resolveImageAsset(
+        settings.heroImageUrl || "/images/hero-palace.jpg",
+        "/images/hero-palace.jpg"
+      ),
+    [settings.heroImageUrl]
+  );
+  const [heroCandidateIdx, setHeroCandidateIdx] = useState(0);
+  const currentHeroSrc = heroAsset.candidates[heroCandidateIdx] ?? "";
 
   const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (reduced || e.pointerType !== "mouse") return;
@@ -164,14 +174,16 @@ export function HomeExperience({
           style={reduced ? undefined : { x: heroX, y: heroY }}
           className="pointer-events-none absolute -inset-6 z-0"
         >
-          {!heroImgFailed && (
+          {currentHeroSrc && (
             <motion.img
-              src={settings.heroImageUrl || "/images/hero-palace.jpg"}
+              src={currentHeroSrc}
               alt="VIRAAT HOTEL & RESTAURANT royal twilight architecture concept"
+              width={heroAsset.width}
+              height={heroAsset.height}
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              onError={() => setHeroImgFailed(true)}
+              onError={() => setHeroCandidateIdx((i) => i + 1)}
               initial={reduced ? false : { scale: 1.07, opacity: 0.58 }}
               animate={{ scale: 1.03, opacity: 0.72 }}
               transition={
@@ -179,7 +191,7 @@ export function HomeExperience({
                   ? { duration: 0 }
                   : { duration: 1.4, ease: [0.22, 1, 0.36, 1] }
               }
-              className="h-full w-full object-cover select-none"
+              className="block h-full w-full object-cover select-none"
             />
           )}
         </motion.div>
@@ -587,11 +599,11 @@ export function HomeExperience({
 
           <Reveal delay={0.14} className="lg:col-span-6">
             <div className="relative">
-              <div className="relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/4.6] overflow-hidden border border-[#C8A96A]/35">
+              <div className="relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/4.6] overflow-hidden border border-[#C8A96A]/35 bg-[#160409]">
                 <ParallaxFrame
                   src="/images/dining-ambiance.jpg"
                   alt="Illustrative luxury hotel reception lobby atrium"
-                  className="h-full w-full"
+                  className="absolute inset-0 h-full w-full"
                   offset={30}
                 />
                 <div className="absolute bottom-3 left-3">
@@ -726,11 +738,11 @@ export function HomeExperience({
         <div className="mx-auto max-w-[1380px] px-6 lg:px-10">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">
-              <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/35 shadow-2xl">
+              <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/35 bg-[#160409] shadow-2xl">
                 <ParallaxFrame
                   src="/images/pool-resort.jpg"
                   alt="Illustrative resort swimming pool at golden hour"
-                  className="h-full w-full"
+                  className="absolute inset-0 h-full w-full"
                   offset={34}
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/50 via-transparent to-transparent" />
@@ -968,11 +980,11 @@ export function HomeExperience({
             </Reveal>
 
             <Reveal delay={0.14} className="lg:col-span-7">
-              <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/30">
+              <div className="relative aspect-[16/10] overflow-hidden border border-[#C8A96A]/30 bg-[#160409]">
                 <ParallaxFrame
                   src="/images/celebration-party.jpg"
                   alt="Illustrative twilight weekend party and birthday celebration lounge"
-                  className="h-full w-full"
+                  className="absolute inset-0 h-full w-full"
                   offset={30}
                 />
                 <div className="absolute bottom-3.5 right-4">
@@ -995,11 +1007,11 @@ export function HomeExperience({
         </Reveal>
 
         <Reveal delay={0.1} className="mt-12">
-          <div className="relative aspect-[16/8] min-h-[300px] overflow-hidden border border-[#C8A96A]/35">
+          <div className="relative aspect-[16/8] min-h-[260px] sm:min-h-[300px] overflow-hidden border border-[#C8A96A]/35 bg-[#160409]">
             <ParallaxFrame
               src="/images/resort-grounds.jpg"
               alt="Illustrative luxury resort garden courtyard pavilion at sunset"
-              className="h-full w-full"
+              className="absolute inset-0 h-full w-full"
               offset={40}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120407]/60 via-transparent to-transparent" />
