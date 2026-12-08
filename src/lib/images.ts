@@ -1,85 +1,98 @@
-import type { StaticImageData } from "next/image";
-
-import banquetHallImg from "../../public/images/banquet-hall.jpg";
-import celebrationPartyImg from "../../public/images/celebration-party.jpg";
-import diningAmbianceImg from "../../public/images/dining-ambiance.jpg";
-import heroPalaceImg from "../../public/images/hero-palace.jpg";
-import poolResortImg from "../../public/images/pool-resort.jpg";
-import resortGroundsImg from "../../public/images/resort-grounds.jpg";
-import suiteDeluxeImg from "../../public/images/suite-deluxe.jpg";
-import suiteFamilyImg from "../../public/images/suite-family.jpg";
-import suiteRoyalImg from "../../public/images/suite-royal.jpg";
-import weddingLawnImg from "../../public/images/wedding-lawn.jpg";
-
 /**
  * ============================================================================
- * BUNDLED STATIC IMAGE REGISTRY (VERCEL PRODUCTION-SAFE)
+ * PUBLIC IMAGE ASSET REGISTRY (NEXT.JS / VERCEL PRODUCTION-SAFE)
  * ============================================================================
- * Imports every local file from `public/images/` as a static ES module so:
- * 1. Next.js / Turbopack verifies at build time that all 10 files exist with
- *    exact case-sensitive names on Linux/Vercel.
- * 2. Assets are content-hashed under `/_next/static/media/*` for guaranteed
- *    CDN delivery, instant cache-busting when replaced, and basePath safety.
- * 3. Exact intrinsic `width` and `height` prevent Cumulative Layout Shift.
- * 4. Original files remain under `public/images/*.jpg` as direct public URLs
- *    for OpenGraph tags and automatic secondary fallback.
+ * References all local images stored in `public/images/` via standard Next.js
+ * root-relative public URLs (`/images/...`) instead of static relative module
+ * imports (`../../public/...`), which can fail under Turbopack on Vercel.
+ *
+ * Every path is strictly lowercase to match Linux case-sensitive filesystems
+ * and includes verified intrinsic pixel dimensions to prevent layout shift.
  */
-const BUNDLED_IMAGES: Record<
-  string,
-  { asset: StaticImageData; publicPath: string }
-> = {
+
+export interface PublicImageEntry {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export const SITE_IMAGES = {
+  banquetHall: "/images/banquet-hall.jpg",
+  celebrationParty: "/images/celebration-party.jpg",
+  diningAmbiance: "/images/dining-ambiance.jpg",
+  heroPalace: "/images/hero-palace.jpg",
+  poolResort: "/images/pool-resort.jpg",
+  resortGrounds: "/images/resort-grounds.jpg",
+  suiteDeluxe: "/images/suite-deluxe.jpg",
+  suiteFamily: "/images/suite-family.jpg",
+  suiteRoyal: "/images/suite-royal.jpg",
+  weddingLawn: "/images/wedding-lawn.jpg",
+} as const;
+
+export const PUBLIC_IMAGES: Record<string, PublicImageEntry> = {
   "/images/banquet-hall.jpg": {
-    asset: banquetHallImg,
-    publicPath: "/images/banquet-hall.jpg",
+    src: SITE_IMAGES.banquetHall,
+    width: 1280,
+    height: 720,
   },
   "/images/celebration-party.jpg": {
-    asset: celebrationPartyImg,
-    publicPath: "/images/celebration-party.jpg",
+    src: SITE_IMAGES.celebrationParty,
+    width: 1280,
+    height: 720,
   },
   "/images/dining-ambiance.jpg": {
-    asset: diningAmbianceImg,
-    publicPath: "/images/dining-ambiance.jpg",
+    src: SITE_IMAGES.diningAmbiance,
+    width: 1280,
+    height: 720,
   },
   "/images/hero-palace.jpg": {
-    asset: heroPalaceImg,
-    publicPath: "/images/hero-palace.jpg",
+    src: SITE_IMAGES.heroPalace,
+    width: 1280,
+    height: 720,
   },
   "/images/pool-resort.jpg": {
-    asset: poolResortImg,
-    publicPath: "/images/pool-resort.jpg",
+    src: SITE_IMAGES.poolResort,
+    width: 1280,
+    height: 720,
   },
   "/images/resort-grounds.jpg": {
-    asset: resortGroundsImg,
-    publicPath: "/images/resort-grounds.jpg",
+    src: SITE_IMAGES.resortGrounds,
+    width: 1248,
+    height: 832,
   },
   "/images/suite-deluxe.jpg": {
-    asset: suiteDeluxeImg,
-    publicPath: "/images/suite-deluxe.jpg",
+    src: SITE_IMAGES.suiteDeluxe,
+    width: 1280,
+    height: 720,
   },
   "/images/suite-family.jpg": {
-    asset: suiteFamilyImg,
-    publicPath: "/images/suite-family.jpg",
+    src: SITE_IMAGES.suiteFamily,
+    width: 1280,
+    height: 720,
   },
   "/images/suite-royal.jpg": {
-    asset: suiteRoyalImg,
-    publicPath: "/images/suite-royal.jpg",
+    src: SITE_IMAGES.suiteRoyal,
+    width: 1280,
+    height: 720,
   },
   "/images/wedding-lawn.jpg": {
-    asset: weddingLawnImg,
-    publicPath: "/images/wedding-lawn.jpg",
+    src: SITE_IMAGES.weddingLawn,
+    width: 1280,
+    height: 720,
   },
 };
 
-export const DEFAULT_FALLBACK_IMAGE_PATH = "/images/hero-palace.jpg";
+export const DEFAULT_FALLBACK_IMAGE_PATH = SITE_IMAGES.heroPalace;
 
 /**
- * Normalizes common misconfigured local asset paths into valid root-relative
- * URLs suitable for Vercel's case-sensitive Linux environment:
+ * Normalizes local asset paths into valid root-relative Next.js `public/` URLs
+ * safe for Vercel's case-sensitive Linux environment:
  * - `"public/images/foo.jpg"` -> `"/images/foo.jpg"`
  * - `"./images/foo.jpg"`      -> `"/images/foo.jpg"`
  * - `"images/foo.jpg"`        -> `"/images/foo.jpg"`
+ * - `"/images/Hero-Palace.JPG"` -> `"/images/hero-palace.jpg"`
  * - Backslashes `\`           -> forward slashes `/`
- * - Preserves `https://`, `http://`, and `data:` URLs verbatim.
+ * - Preserves `https://`, `http://`, `data:`, and `blob:` URLs verbatim.
  */
 export function normalizeImagePath(raw?: string | null): string {
   if (!raw || typeof raw !== "string") return "";
@@ -95,29 +108,30 @@ export function normalizeImagePath(raw?: string | null): string {
   }
 
   let cleaned = trimmed.replace(/\\/g, "/");
+  cleaned = cleaned.replace(/^(\.\.\/)+/, "");
   cleaned = cleaned.replace(/^\.?\//, "");
   cleaned = cleaned.replace(/^public\//i, "");
   cleaned = `/${cleaned.replace(/^\/+/, "")}`;
 
-  // Canonicalize case if the path matches one of our bundled lowercase images
+  // Canonicalize case if the path matches a known file in `public/images/`
   const lower = cleaned.toLowerCase();
-  if (BUNDLED_IMAGES[lower]) {
-    return BUNDLED_IMAGES[lower].publicPath;
+  if (PUBLIC_IMAGES[lower]) {
+    return PUBLIC_IMAGES[lower].src;
   }
 
   return cleaned;
 }
 
 export interface ResolvedImageAsset {
-  /** Ordered, deduplicated URLs to attempt (bundled CDN URL -> public path -> fallback). */
+  /** Ordered, deduplicated URLs to attempt (primary -> fallback -> default). */
   candidates: string[];
   width?: number;
   height?: number;
 }
 
 /**
- * Returns a deterministic, SSR-safe ordered list of image URLs and intrinsic
- * dimensions for any local or remote image source.
+ * Returns a deterministic, SSR-safe ordered list of public or remote image URLs
+ * and verified intrinsic dimensions for any local or remote image source.
  */
 export function resolveImageAsset(
   src?: string | null,
@@ -137,15 +151,12 @@ export function resolveImageAsset(
     const normalized = normalizeImagePath(raw);
     if (!normalized) return;
 
-    const bundled = BUNDLED_IMAGES[normalized.toLowerCase()];
-    if (bundled) {
-      // Primary: content-hashed Next.js static media bundle URL
-      pushUnique(bundled.asset.src);
-      // Secondary retry: direct root-relative public/images/ URL
-      pushUnique(bundled.publicPath);
+    const entry = PUBLIC_IMAGES[normalized.toLowerCase()];
+    if (entry) {
+      pushUnique(entry.src);
       if (captureDimensions && width === undefined) {
-        width = bundled.asset.width;
-        height = bundled.asset.height;
+        width = entry.width;
+        height = entry.height;
       }
     } else {
       pushUnique(normalized);

@@ -17,9 +17,9 @@ export interface SafeImageProps
 
 /**
  * Production-resilient image component preserving exact layouts & aspect ratios:
- * - Resolves local images through the static asset registry (`/_next/static/media/*`)
- *   with automatic fallback to `/images/*`, then `fallbackSrc`, then a subtle
- *   royal burgundy VIRAAT crest backdrop — never a broken image icon.
+ * - Resolves local images via standard Next.js public asset URLs (`/images/*`)
+ *   with automatic fallback to `fallbackSrc`, then `/images/hero-palace.jpg`,
+ *   and finally a subtle royal burgundy VIRAAT crest backdrop.
  * - Attaches intrinsic `width` and `height` automatically to eliminate CLS.
  * - NEVER misclassifies deferred `loading="lazy"` images as failed during hydration
  *   (fixes Safari/WebKit & slow-mobile blank fallback boxes).

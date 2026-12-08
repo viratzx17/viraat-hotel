@@ -170,7 +170,7 @@ interface ParallaxFrameProps {
  * - Never collapses to 0px inside `aspect-*` / `min-h-*` containers on iOS Safari.
  * - Never reveals top/bottom edge gaps during fast scrolling (±4–8% within 13% bleed).
  * - Identical SSR & client className avoids hydration mismatches.
- * - Resolves bundled static assets with dual-path fallback via `resolveImageAsset`.
+ * - Resolves verified public image paths and fallback chain via `resolveImageAsset`.
  */
 export function ParallaxFrame({
   src,

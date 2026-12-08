@@ -13,9 +13,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Unhashed public/images/* files use revalidating cache headers so
-        // replacing a photo with the same filename updates reliably on Vercel.
-        // Content-hashed /_next/static/media/* bundles stay immutable automatically.
+        // Public /images/* files use revalidating cache headers so replacing a
+        // photo with the same filename updates reliably on Vercel's Edge CDN.
         source: "/images/:path*",
         headers: [
           {
