@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import {
   DEFAULT_FALLBACK_IMAGE_PATH,
+  loadEmbeddedImageDataUrl,
   resolveImageAsset,
 } from "@/lib/images";
 import { cn } from "@/lib/utils";
@@ -183,19 +184,62 @@ export function ParallaxFrame({
 }: ParallaxFrameProps) {
   const reduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const mountedRef = useRef(true);
+  const inFlightKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const resolved = useMemo(
     () => resolveImageAsset(src, fallbackSrc),
     [src, fallbackSrc]
   );
 
   const sourceKey = `${src}::${fallbackSrc}`;
-  const [attempt, setAttempt] = useState<{ key: string; index: number }>({
+  const [attempt, setAttempt] = useState<{
+    key: string;
+    index: number;
+    embeddedSrc: string | null;
+  }>({
     key: sourceKey,
     index: 0,
+    embeddedSrc: null,
   });
 
   const activeIndex = attempt.key === sourceKey ? attempt.index : 0;
-  const effectiveSrc = resolved.candidates[activeIndex] ?? "";
+  const activeEmbedded = attempt.key === sourceKey ? attempt.embeddedSrc : null;
+  const candidateUrl = resolved.candidates[activeIndex] ?? "";
+  const effectiveSrc = activeEmbedded ?? candidateUrl;
+
+  const handleFailure = useCallback(() => {
+    if (!candidateUrl) return;
+    if (activeEmbedded) {
+      setAttempt({ key: sourceKey, index: activeIndex + 1, embeddedSrc: null });
+      return;
+    }
+
+    const token = `${sourceKey}#${activeIndex}`;
+    if (inFlightKeyRef.current === token) return;
+    inFlightKeyRef.current = token;
+
+    void loadEmbeddedImageDataUrl(candidateUrl).then((dataUrl) => {
+      if (inFlightKeyRef.current === token) inFlightKeyRef.current = null;
+      if (!mountedRef.current) return;
+      setAttempt((prev) => {
+        const curIdx = prev.key === sourceKey ? prev.index : 0;
+        const curEmb = prev.key === sourceKey ? prev.embeddedSrc : null;
+        if (curIdx !== activeIndex || curEmb !== null) return prev;
+        if (dataUrl) {
+          return { key: sourceKey, index: activeIndex, embeddedSrc: dataUrl };
+        }
+        return { key: sourceKey, index: activeIndex + 1, embeddedSrc: null };
+      });
+    });
+  }, [activeEmbedded, activeIndex, candidateUrl, sourceKey]);
 
   // Clamp travel safely within the 13% top/bottom bleed created by scale: 1.26
   const pct = Math.max(4, Math.min(8, Math.round((offset / 44) * 7)));
@@ -227,14 +271,9 @@ export function ParallaxFrame({
           alt={alt}
           width={resolved.width}
           height={resolved.height}
-          loading={activeIndex > 0 ? "eager" : "lazy"}
+          loading={activeIndex > 0 || activeEmbedded ? "eager" : "lazy"}
           decoding="async"
-          onError={() =>
-            setAttempt((prev) => ({
-              key: sourceKey,
-              index: (prev.key === sourceKey ? prev.index : 0) + 1,
-            }))
-          }
+          onError={handleFailure}
           style={reduced ? undefined : { y, scale: 1.26 }}
           className={cn(
             "pointer-events-none select-none block h-full w-full object-cover will-change-transform",

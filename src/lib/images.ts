@@ -2,12 +2,13 @@
  * ============================================================================
  * PUBLIC IMAGE ASSET REGISTRY (NEXT.JS / VERCEL PRODUCTION-SAFE)
  * ============================================================================
- * References all local images stored in `public/images/` via standard Next.js
- * root-relative public URLs (`/images/...`) instead of static relative module
- * imports (`../../public/...`), which can fail under Turbopack on Vercel.
+ * Primary delivery uses standard Next.js root-relative public URLs (`/images/*`)
+ * so zero base64 payload is included in the initial JS bundle when `public/images/`
+ * is served normally by the CDN.
  *
- * Every path is strictly lowercase to match Linux case-sensitive filesystems
- * and includes verified intrinsic pixel dimensions to prevent layout shift.
+ * If any `/images/*.jpg` file fails to load over the network or is absent on a
+ * static host, `loadEmbeddedImageDataUrl()` dynamically code-splits and loads
+ * ONLY that exact original photograph from `src/lib/image-assets/*.ts`.
  */
 
 export interface PublicImageEntry {
@@ -87,11 +88,11 @@ export const DEFAULT_FALLBACK_IMAGE_PATH = SITE_IMAGES.heroPalace;
 /**
  * Normalizes local asset paths into valid root-relative Next.js `public/` URLs
  * safe for Vercel's case-sensitive Linux environment:
- * - `"public/images/foo.jpg"` -> `"/images/foo.jpg"`
- * - `"./images/foo.jpg"`      -> `"/images/foo.jpg"`
- * - `"images/foo.jpg"`        -> `"/images/foo.jpg"`
+ * - `"public/images/foo.jpg"`   -> `"/images/foo.jpg"`
+ * - `"./images/foo.jpg"`        -> `"/images/foo.jpg"`
+ * - `"images/foo.jpg"`          -> `"/images/foo.jpg"`
  * - `"/images/Hero-Palace.JPG"` -> `"/images/hero-palace.jpg"`
- * - Backslashes `\`           -> forward slashes `/`
+ * - Backslashes `\`             -> forward slashes `/`
  * - Preserves `https://`, `http://`, `data:`, and `blob:` URLs verbatim.
  */
 export function normalizeImagePath(raw?: string | null): string {
@@ -170,4 +171,51 @@ export function resolveImageAsset(
   addSource(DEFAULT_FALLBACK_IMAGE_PATH, width === undefined);
 
   return { candidates, width, height };
+}
+
+type AssetLoader = () => Promise<{ IMAGE_BASE64: string }>;
+
+const EMBEDDED_ASSET_LOADERS: Record<string, AssetLoader> = {
+  "/images/banquet-hall.jpg": () => import("./image-assets/banquet-hall"),
+  "/images/celebration-party.jpg": () =>
+    import("./image-assets/celebration-party"),
+  "/images/dining-ambiance.jpg": () => import("./image-assets/dining-ambiance"),
+  "/images/hero-palace.jpg": () => import("./image-assets/hero-palace"),
+  "/images/pool-resort.jpg": () => import("./image-assets/pool-resort"),
+  "/images/resort-grounds.jpg": () => import("./image-assets/resort-grounds"),
+  "/images/suite-deluxe.jpg": () => import("./image-assets/suite-deluxe"),
+  "/images/suite-family.jpg": () => import("./image-assets/suite-family"),
+  "/images/suite-royal.jpg": () => import("./image-assets/suite-royal"),
+  "/images/wedding-lawn.jpg": () => import("./image-assets/wedding-lawn"),
+};
+
+const embeddedDataUrlCache = new Map<string, string>();
+
+/**
+ * Lazy-loads the exact original photograph as a `data:image/jpeg;base64,...` URL
+ * ONLY when a `/images/*.jpg` HTTP request fails (e.g. missing binary file or
+ * transient network error). Code-split per image so normal page loads download
+ * zero bytes of base64.
+ */
+export async function loadEmbeddedImageDataUrl(
+  rawPath?: string | null
+): Promise<string | null> {
+  const normalized = normalizeImagePath(rawPath).toLowerCase();
+  if (!normalized) return null;
+
+  const cached = embeddedDataUrlCache.get(normalized);
+  if (cached) return cached;
+
+  const loader = EMBEDDED_ASSET_LOADERS[normalized];
+  if (!loader) return null;
+
+  try {
+    const mod = await loader();
+    if (!mod?.IMAGE_BASE64) return null;
+    const dataUrl = `data:image/jpeg;base64,${mod.IMAGE_BASE64}`;
+    embeddedDataUrlCache.set(normalized, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
+  }
 }

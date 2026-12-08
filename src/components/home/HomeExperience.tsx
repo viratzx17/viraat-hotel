@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -50,7 +50,7 @@ import { ViraatLogo } from "@/components/brand/ViraatLogo";
 import { LocationDirectionsCard } from "@/components/layout/LocationDirectionsCard";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { RoyalHeroFallback } from "@/components/three/RoyalHeroCanvas";
-import { resolveImageAsset } from "@/lib/images";
+import { loadEmbeddedImageDataUrl, resolveImageAsset } from "@/lib/images";
 
 const RoyalHeroCanvas = dynamic(
   () =>
@@ -100,6 +100,16 @@ export function HomeExperience({
   const rawHeroY = useMotionValue(0);
   const heroX = useSpring(rawHeroX, { stiffness: 55, damping: 24 });
   const heroY = useSpring(rawHeroY, { stiffness: 55, damping: 24 });
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
+  const heroMountedRef = useRef(true);
+  const heroInFlightRef = useRef<number | null>(null);
+  useEffect(() => {
+    heroMountedRef.current = true;
+    return () => {
+      heroMountedRef.current = false;
+    };
+  }, []);
+
   const heroAsset = useMemo(
     () =>
       resolveImageAsset(
@@ -108,8 +118,45 @@ export function HomeExperience({
       ),
     [settings.heroImageUrl]
   );
-  const [heroCandidateIdx, setHeroCandidateIdx] = useState(0);
-  const currentHeroSrc = heroAsset.candidates[heroCandidateIdx] ?? "";
+  const [heroAttempt, setHeroAttempt] = useState<{
+    index: number;
+    embeddedSrc: string | null;
+  }>({ index: 0, embeddedSrc: null });
+
+  const heroCandidateUrl = heroAsset.candidates[heroAttempt.index] ?? "";
+  const currentHeroSrc = heroAttempt.embeddedSrc ?? heroCandidateUrl;
+
+  const handleHeroImgError = useCallback(() => {
+    if (!heroCandidateUrl) return;
+    if (heroAttempt.embeddedSrc) {
+      setHeroAttempt({ index: heroAttempt.index + 1, embeddedSrc: null });
+      return;
+    }
+    const idx = heroAttempt.index;
+    if (heroInFlightRef.current === idx) return;
+    heroInFlightRef.current = idx;
+
+    void loadEmbeddedImageDataUrl(heroCandidateUrl).then((dataUrl) => {
+      if (heroInFlightRef.current === idx) heroInFlightRef.current = null;
+      if (!heroMountedRef.current) return;
+      setHeroAttempt((prev) => {
+        if (prev.index !== idx || prev.embeddedSrc !== null) return prev;
+        if (dataUrl) return { index: idx, embeddedSrc: dataUrl };
+        return { index: idx + 1, embeddedSrc: null };
+      });
+    });
+  }, [heroAttempt.embeddedSrc, heroAttempt.index, heroCandidateUrl]);
+
+  // Recover immediately if the eager hero image already 404'd before hydration
+  useEffect(() => {
+    if (!currentHeroSrc || heroAttempt.embeddedSrc) return;
+    const img = heroImgRef.current;
+    if (!img) return;
+    if (img.complete && img.currentSrc && img.naturalWidth === 0) {
+      const frame = requestAnimationFrame(() => handleHeroImgError());
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [currentHeroSrc, handleHeroImgError, heroAttempt.embeddedSrc]);
 
   const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (reduced || e.pointerType !== "mouse") return;
@@ -176,6 +223,7 @@ export function HomeExperience({
         >
           {currentHeroSrc && (
             <motion.img
+              ref={heroImgRef}
               src={currentHeroSrc}
               alt="VIRAAT HOTEL & RESTAURANT royal twilight architecture concept"
               width={heroAsset.width}
@@ -183,7 +231,7 @@ export function HomeExperience({
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              onError={() => setHeroCandidateIdx((i) => i + 1)}
+              onError={handleHeroImgError}
               initial={reduced ? false : { scale: 1.07, opacity: 0.58 }}
               animate={{ scale: 1.03, opacity: 0.72 }}
               transition={
